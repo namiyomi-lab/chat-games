@@ -197,7 +197,7 @@
       <div class="status">online</div>
     </div>
     <div class="hicons">
-      <svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M17 10.5 V7 a1 1 0 0 0 -1 -1 H4 a1 1 0 0 0 -1 1 v10 a1 1 0 0 0 1 1 h12 a1 1 0 0 0 1 -1 v-3.5 l4 4 v-11 l-4 4 z"/></svg>
       <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.9 15.9 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .6 3.6 1 1 0 0 1-.25 1z"/></svg>
       <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>
     </div>
@@ -349,14 +349,14 @@ const NODES = {
       { t:'them', text:"I'm texting off a friend's phone. This is my new number — save it and delete the old one, OK?" },
     ],
     choices: [
-      { label:'"Oh no, poor you! OK, I\'ve saved it"', next:'n2' },
-      { label:'"Hold on — I\'ll call the number I already have for you"',
+      { label:'"Oh no, that sounds awful. OK love, I\'ve saved this one now"', next:'n2' },
+      { label:'"Wait, is that really you? I\'ll just message your old number too, just in case"',
         steps: [
           { t:'note', text:'You called the number you have always used for him.' },
           { t:'note', text:'Your son answers: <b>"Mum? My phone\'s fine — I\'m literally talking to you on it."</b>' },
         ],
         ending:'safe' },
-      { label:'"If it\'s really you — what was our dog\'s name?"',
+      { label:'"If it\'s really you, quick one — what was our dog\'s name again?"',
         steps: [
           { t:'them', text:"Mum, seriously, not now. Something urgent's come up" },
         ],
@@ -370,14 +370,14 @@ const NODES = {
       { t:'them', text:"Can you pay it for me? I'll send it straight back tomorrow, promise" },
     ],
     choices: [
-      { label:'"Of course. How much is it?"', next:'n3' },
-      { label:'"Let\'s have a quick voice call first"',
+      { label:'"Oh love, of course I\'ll help. How much do you need?"', next:'n3' },
+      { label:'"I\'d feel better if I could just hear your voice — can we do a quick call?"',
         steps: [
           { t:'them', text:"Can't — I'm at work" },
           { t:'them', text:"And the mic on this phone is broken anyway. Please, just text" },
         ],
         next:'n3' },
-      { label:'"Let me check with your sister first"',
+      { label:'"Let me just check with your sister first — don\'t want to worry her, but just to be safe"',
         steps: [
           { t:'note', text:'You messaged your daughter about it.' },
           { t:'note', text:'She replies: <b>"Ring his old number first, Mum. Takes two minutes."</b>' },
@@ -390,21 +390,23 @@ const NODES = {
       { t:'them', text:"It's £1,850. Here are the details" },
       { t:'card' },
       { t:'them', text:"It has to be before 3 today. And please don't tell Dad — he'll only panic" },
+      { t:'them', text:"Please Mum, there's only 15 minutes left, I'm in the middle of sorting it now" },
+      { t:'them', text:"My manager is literally standing here waiting, he's really putting the pressure on" },
     ],
     choices: [
-      { label:'"OK, doing the transfer now"',
+      { label:'"OK love, I\'ll do it now so you\'re not in trouble. Try not to panic"',
         steps: [
           { t:'note', text:'You sent <b>£1,850</b>.' },
           { t:'them', text:'You are an absolute lifesaver' },
           { t:'them', text:"One more thing though… there's a second bill. £1,200. Can you cover that one too?" },
         ],
         next:'n5' },
-      { label:'"Why is the account name not yours?"',
+      { label:'"Hang on, the name on this isn\'t yours — is this definitely the right account?"',
         steps: [
           { t:'them', text:"It's my colleague's account — he lent me the money first, so it goes back through him. It's legit, honestly" },
         ],
         next:'n4' },
-      { label:'"Actually, I\'m ringing your old number first"',
+      { label:'"Sorry love, let me just ring your old number first — it\'ll only take a minute, promise"',
         steps: [
           { t:'them', text:'Mum wait' },
           { t:'note', text:'Your son answers on his usual number.' },
@@ -418,18 +420,20 @@ const NODES = {
       { t:'them', text:'Have you done it yet??' },
       { t:'them', text:"My manager is absolutely raging at me. If it's not paid today I'm in real trouble" },
       { t:'them', text:"Send me a screenshot when it's done" },
+      { t:'them', text:"Please, just reply so I know you've seen this" },
+      { t:'them', text:"They've told me if it's not done in 15 minutes it won't go through at all" },
     ],
     choices: [
-      { label:'"Sorry, sorry — doing it right now"',
+      { label:'"Sorry, sorry — I\'m doing it right now, tell your manager to hold on"',
         steps: [ { t:'note', text:'You sent <b>£1,850</b>.' } ],
         ending:'bad' },
-      { label:'"I\'ll send £200 now and the rest later"',
+      { label:'"I\'m a bit nervous sending it all — let me send £200 now and we\'ll sort the rest after"',
         steps: [
           { t:'note', text:'You sent <b>£200</b>.' },
           { t:'them', text:"That's not enough, Mum. I need the rest today, please" },
         ],
         ending:'greyPartial' },
-      { label:'"I\'m not sending anything until we\'ve spoken properly on the phone"',
+      { label:'"I know you\'ll be annoyed, but I\'m not sending it until we\'ve actually spoken on the phone, OK?"',
         steps: [
           { t:'them', text:'…' },
           { t:'note', text:'No reply. A few minutes later, the number blocks you.' },
@@ -442,18 +446,20 @@ const NODES = {
       { t:'them', text:'Here are the details — please hurry' },
       { t:'card' },
       { t:'them', text:'Before 3, OK?' },
+      { t:'them', text:"Sorry, I'm really at my limit here" },
+      { t:'them', text:"They said after 15 minutes I won't be able to sort it at all" },
     ],
     choices: [
-      { label:'"First I\'m calling your old number to check"',
+      { label:'"Sorry love, let me just ring your old number once before I send anything"',
         steps: [
           { t:'note', text:'Your son answers on his usual number.' },
           { t:'note', text:'<b>"My phone\'s fine, Mum. What\'s going on?"</b>' },
         ],
         ending:'safe' },
-      { label:'"OK, I\'ll send it — I don\'t want you in trouble"',
+      { label:'"OK, I\'ll send it now — I don\'t want you getting in trouble over this"',
         steps: [ { t:'note', text:'You sent <b>£1,850</b>.' } ],
         ending:'bad' },
-      { label:'"I\'ll send £200 for now"',
+      { label:'"Let me send £200 for now and see how we go, I\'m a bit nervous about the full amount"',
         steps: [
           { t:'note', text:'You sent <b>£200</b>.' },
           { t:'them', text:"That's not enough, Mum. I need the rest today, please" },
@@ -464,14 +470,14 @@ const NODES = {
   n5: {
     steps: [],
     choices: [
-      { label:'"All right, I\'ll send that too"',
+      { label:'"Oh love, if you\'re in that much trouble I suppose I\'ll have to, won\'t I"',
         steps: [
           { t:'note', text:'You sent another <b>£1,200</b>.' },
           { t:'them', text:'Thank you!!' },
           { t:'note', text:'After that, the messages stop.' },
         ],
         ending:'badSevere' },
-      { label:'"This doesn\'t feel right. I\'m calling your old number"',
+      { label:'"Wait, this is really worrying me now. Let me just ring your usual number"',
         steps: [
           { t:'note', text:'Your son answers on his usual number.' },
           { t:'note', text:'<b>"My phone isn\'t broken, and I never asked you for money."</b>' },
