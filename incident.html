@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>インシデント回避ゲーム｜薬剤系ケース1「先輩が準備した点滴」</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background:#1c1e22; display:flex; justify-content:center;
+  }
+  #phone {
+    width:100%; max-width:430px; height:100dvh; display:flex; flex-direction:column;
+    background:#9fb6d9; position:relative; overflow:hidden;
+  }
+  /* ===== LINE風ヘッダー ===== */
+  header {
+    background:#fff; height:54px; flex:0 0 54px; display:flex; align-items:center;
+    padding:0 10px; gap:6px; border-bottom:1px solid #d9d9d9; z-index:5;
+  }
+  header .back { width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+  header .who { flex:1; min-width:0; }
+  header .name { font-size:16px; font-weight:700; color:#111; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .sub { font-size:11px; color:#8a8f98; line-height:1.2; }
+  header .ic { width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+  /* 作中時刻バー */
+  #clockbar {
+    flex:0 0 26px; background:#2e3a4e; color:#eaf0fa; font-size:12px;
+    display:flex; align-items:center; justify-content:center; gap:8px; letter-spacing:.06em;
+  }
+  #clockbar b { font-size:13px; font-variant-numeric:tabular-nums; }
+  /* ===== チャット領域 ===== */
+  #chat { flex:1; overflow-y:auto; padding:12px 12px 8px; scroll-behavior:smooth; }
+  .datepill { display:flex; justify-content:center; margin:4px 0 12px; }
+  .datepill span { background:rgba(30,40,60,.38); color:#fff; font-size:11px; padding:4px 12px; border-radius:999px; }
+  .scene {
+    background:rgba(255,255,255,.82); color:#2c3542; font-size:13px; line-height:1.65;
+    border-radius:10px; padding:10px 12px; margin:10px 6px; box-shadow:0 1px 2px rgba(20,30,50,.12);
+  }
+  .scene .tag { display:block; font-size:10px; color:#7a8699; letter-spacing:.12em; margin-bottom:4px; }
+  .row { display:flex; margin:8px 0; align-items:flex-end; }
+  .row.other { justify-content:flex-start; }
+  .row.me { justify-content:flex-end; }
+  .avatar {
+    width:38px; height:38px; border-radius:50%; flex:0 0 38px; margin-right:7px;
+    background:#5b7ba6; display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .pname { font-size:11px; color:#33404f; margin:0 0 3px 45px; }
+  .bubble {
+    max-width:68%; padding:9px 12px; font-size:15px; line-height:1.5; position:relative;
+    word-break:break-word; box-shadow:0 1px 1px rgba(20,30,50,.10);
+  }
+  .row.other .bubble { background:#fff; color:#111; border-radius:4px 18px 18px 18px; }
+  .row.me .bubble { background:#8de055; color:#10230a; border-radius:18px 4px 18px 18px; }
+  .meta { font-size:10px; color:#42506a; margin:0 4px; line-height:1.3; text-align:right; white-space:nowrap; }
+  .row.other .meta { text-align:left; }
+  .typing { display:inline-flex; gap:4px; padding:12px 14px; background:#fff; border-radius:4px 18px 18px 18px; }
+  .typing i { width:7px; height:7px; border-radius:50%; background:#b9c2cf; animation:ty 1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.15s } .typing i:nth-child(3){ animation-delay:.3s }
+  @keyframes ty { 0%,100%{ transform:translateY(0); opacity:.5 } 50%{ transform:translateY(-3px); opacity:1 } }
+  /* ===== 選択肢シート ===== */
+  #sheet {
+    flex:0 0 auto; background:#fff; border-top:1px solid #d9d9d9; padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+    display:none; box-shadow:0 -4px 18px rgba(20,30,50,.10);
+  }
+  #sheet .q { font-size:12px; color:#8a8f98; letter-spacing:.14em; margin-bottom:9px; }
+  .choice {
+    display:block; width:100%; text-align:left; background:#fff; border:1.5px solid #c9d4e4;
+    border-radius:12px; padding:12px 14px; font-size:14.5px; line-height:1.55; color:#16283c;
+    margin-bottom:9px; cursor:pointer; font-family:inherit;
+  }
+  .choice:last-child { margin-bottom:0; }
+  .choice:active { background:#eef4ff; border-color:#7ea4dd; }
+  /* 入力欄（ダミー） */
+  #inputbar {
+    flex:0 0 48px; background:#fff; border-top:1px solid #e2e2e2; display:flex; align-items:center;
+    gap:8px; padding:0 12px; color:#9aa3af;
+  }
+  #inputbar .field { flex:1; background:#f1f2f4; border-radius:999px; font-size:13px; padding:8px 14px; color:#9aa3af; }
+  /* ===== オーバーレイ画面 ===== */
+  .screen {
+    position:absolute; inset:0; background:#f5f6f8; z-index:20; display:none; flex-direction:column;
+    overflow-y:auto;
+  }
+  .screen.on { display:flex; }
+  #title { background:#233048; color:#eef2f9; align-items:stretch; }
+  #title .inner { padding:56px 28px 32px; flex:1; display:flex; flex-direction:column; }
+  #title .series { font-size:12px; letter-spacing:.22em; color:#9db6dd; }
+  #title h1 { font-size:30px; line-height:1.35; margin:14px 0 6px; font-weight:800; }
+  #title .case { font-size:16px; color:#cfe0f7; line-height:1.6; margin-bottom:26px; }
+  #title .note {
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); border-radius:10px;
+    padding:13px 15px; font-size:13px; line-height:1.7; color:#dbe6f5; margin-bottom:26px;
+  }
+  .bigbtn {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    background:#06c755; color:#fff; font-size:17px; font-weight:700; border-radius:12px; padding:15px;
+  }
+  .bigbtn:active { background:#05a647; }
+  #title .foot { margin-top:18px; font-size:11.5px; color:#8fa5c4; line-height:1.7; }
+  /* 結末・解説 */
+  .band { padding:34px 24px 22px; color:#fff; }
+  .band.A { background:#1e9e57; } .band.B { background:#c98a00; } .band.C { background:#c0392b; }
+  .band .kind { font-size:12px; letter-spacing:.2em; opacity:.85; }
+  .band h2 { font-size:24px; margin-top:8px; line-height:1.4; }
+  .body { padding:20px 24px 28px; font-size:15px; line-height:1.85; color:#22282f; }
+  .body p { margin-bottom:14px; }
+  .body h3 { font-size:16px; margin:20px 0 10px; color:#16283c; }
+  .body ol { padding-left:20px; } .body li { margin-bottom:10px; }
+  .body .src { font-size:12.5px; color:#66707c; border-top:1px solid #dde1e6; padding-top:12px; margin-top:18px; line-height:1.7; }
+  .body .note2 { font-size:12.5px; color:#66707c; background:#eceff3; border-radius:8px; padding:10px 12px; margin-top:14px; line-height:1.7; }
+  .pad { padding:0 24px 30px; display:flex; flex-direction:column; gap:10px; }
+  .subbtn {
+    display:block; width:100%; cursor:pointer; font-family:inherit; background:#fff; color:#16283c;
+    border:1.5px solid #c9d4e4; font-size:15px; font-weight:600; border-radius:12px; padding:13px;
+  }
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <header>
+    <div class="back"><svg width="11" height="19" viewBox="0 0 11 19"><path d="M10 1 L2 9.5 L10 18" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <div class="who">
+      <div class="name">先輩（日勤）</div>
+      <div class="sub">4階病棟 夜勤グループ</div>
+    </div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6" fill="none" stroke="#333" stroke-width="1.8"/><path d="M13.5 13.5 L18 18" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5.5 C3 4.1 4.1 3 5.5 3 L7 3 L8.5 6.5 L6.8 8 C7.6 9.4 8.6 10.4 10 11.2 L11.5 9.5 L15 11 L15 12.5 C15 13.9 13.9 15 12.5 15 C7 15 3 11 3 5.5 Z" fill="#333"/></svg></div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5 H17 M3 10 H17 M3 15 H17" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+  </header>
+  <div id="clockbar">作中の時刻 <b id="clock">21:40</b><span style="opacity:.65">夜勤・序盤</span></div>
+
+  <div id="chat"></div>
+
+  <div id="sheet"><div class="q">どうする？</div><div id="choices"></div></div>
+  <div id="inputbar">
+    <span style="font-size:20px">＋</span>
+    <div class="field">メッセージ</div>
+    <span style="font-size:17px">☺</span><span style="font-size:17px">◉</span>
+  </div>
+
+  <!-- タイトル -->
+  <div class="screen on" id="title">
+    <div class="inner">
+      <div class="series">INCIDENT AVOIDANCE GAME</div>
+      <h1>インシデント<br>回避ゲーム</h1>
+      <div class="case">薬剤系 ケース1<br>「先輩が準備した点滴」</div>
+      <div class="note">このゲームは学習用のシミュレーションです。実際の対応は、自施設の手順・指示に従ってください。</div>
+      <button class="bigbtn" id="startBtn">夜勤をはじめる</button>
+      <div class="foot">題材は、公的レポートで繰り返し報告されている場面のパターンをもとに作っています。登場人物・数値はすべて架空です。</div>
+    </div>
+  </div>
+
+  <!-- 結末 -->
+  <div class="screen" id="ending">
+    <div class="band" id="endBand"><div class="kind" id="endKind"></div><h2 id="endTitle"></h2></div>
+    <div class="body" id="endBody"></div>
+    <div class="pad">
+      <button class="bigbtn" id="toCommentary">解説をみる</button>
+      <button class="subbtn" id="retryFromEnd">もう一度あそぶ</button>
+    </div>
+  </div>
+
+  <!-- 解説 -->
+  <div class="screen" id="commentary">
+    <div class="band" style="background:#2e3a4e"><div class="kind">COMMENTARY</div><h2>どこが危なかったか</h2></div>
+    <div class="body">
+      <ol>
+        <li><b>二槽バッグは、隔壁を開通させないと片方の液しか流れない。</b>上の液と下の液は隔壁で仕切られていて、開通させて初めて混ざる構造になっている。閉じたまま開始すると、下液だけが患者さんに入っていく。</li>
+        <li><b>「準備済み」という言葉が、確認を省略させる。</b>準備した人と開始する人が違う場面でこそ、開始する側の自分の目の確認が要る。他人が準備したものをそのまま開始する形骸化したダブルチェックは、公表事例で繰り返し要因に挙がっている。</li>
+        <li><b>開始前の確認は3点。</b>隔壁の開通、液が均一に混ざっているか（色）、ルートの接続。この3点を、開始ボタンを押す前の数十秒で見る習慣が事故を防ぐ。</li>
+        <li><b>気づいたら「止める → 報告 → 記録」の順。</b>開始後に気づいても、そこで止めて報告すればヒヤリで済む。隠す選択が一番危ない。報告と記録が、次の同じ場面を防ぐ材料になる。</li>
+      </ol>
+      <p class="src">出典テーマ: PMDA 医薬品関連ヒヤリ・ハット事例検索「二槽バッグ製剤の隔壁未開通」事例群（場面のパターンを参考にし、人物・数値は自作）</p>
+      <p class="note2">実際の対応は自施設の手順・指示に従ってください。</p>
+    </div>
+    <div class="pad">
+      <button class="bigbtn" id="retryFromCom">別の選び方を試す</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const sheet = document.getElementById('sheet');
+const choicesBox = document.getElementById('choices');
+const clockEl = document.getElementById('clock');
+const AVATAR = '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4" fill="#dbe7f5"/><path d="M3.5 21 C3.5 15.8 7.3 13 12 13 C16.7 13 20.5 15.8 20.5 21 Z" fill="#dbe7f5"/></svg>';
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+
+function addDatePill(t){
+  const d = document.createElement('div'); d.className='datepill';
+  d.innerHTML = '<span>'+t+'</span>'; chat.appendChild(d); scrollDown();
+}
+function addScene(text){
+  const d = document.createElement('div'); d.className='scene';
+  d.innerHTML = '<span class="tag">SCENE</span>' + text;
+  chat.appendChild(d); scrollDown();
+}
+function addOther(text, time, first){
+  if(first){
+    const n = document.createElement('div'); n.className='pname'; n.textContent='先輩（日勤）'; chat.appendChild(n);
+  }
+  const r = document.createElement('div'); r.className='row other';
+  r.innerHTML = (first ? '<div class="avatar">'+AVATAR+'</div>' : '<div style="width:38px;flex:0 0 38px;margin-right:7px"></div>')
+    + '<div class="bubble">'+text+'</div><div class="meta">'+time+'</div>';
+  chat.appendChild(r); scrollDown();
+}
+function addMe(text, time){
+  const r = document.createElement('div'); r.className='row me';
+  r.innerHTML = '<div class="meta">既読<br>'+time+'</div><div class="bubble">'+text+'</div>';
+  chat.appendChild(r); scrollDown();
+}
+async function otherSay(text, time, first){
+  const r = document.createElement('div'); r.className='row other';
+  r.innerHTML = (first ? '<div class="avatar">'+AVATAR+'</div>' : '<div style="width:38px;flex:0 0 38px;margin-right:7px"></div>')
+    + '<div class="typing"><i></i><i></i><i></i></div>';
+  if(first){
+    const n = document.createElement('div'); n.className='pname'; n.textContent='先輩（日勤）'; chat.appendChild(n);
+  }
+  chat.appendChild(r); scrollDown();
+  await wait(650 + Math.random()*450);
+  r.querySelector('.typing').outerHTML = '<div class="bubble">'+text+'</div><div class="meta">'+time+'</div>';
+  scrollDown();
+}
+
+const ENDINGS = {
+  A: { kind:'ENDING ― 回避', title:'投与の前に、気づけた夜', cls:'A',
+    body:'<p>隔壁を開通させ、バッグ全体が均一に混ざったのを確認してから開始した。Aさんの表情も落ち着いている。</p><p>先輩の「準備できてる」は、悪意のない一言だった。でも、開始する側が自分の目で見る数十秒が、この夜の安全を決めた。</p>' },
+  B: { kind:'ENDING ― ヒヤリで済んだ', title:'影響はなかった。報告までが対応', cls:'B',
+    body:'<p>患者さんへの影響はなかった。気づいた時点で止め、医師と先輩に報告し、記録に残した。</p><p>「あと少し確認が早ければ」という夜だったけれど、気づいて動けたことが、次の同じ場面を防ぐ材料になる。</p>' },
+  C: { kind:'ENDING ― インシデント発生', title:'入るはずの薬液が、入っていなかった', cls:'C',
+    body:'<p>その後の確認で、隔壁が閉じたまま投与が進み、必要な薬液が患者さんに入っていなかったことが分かった。</p><p>最初に閉じていたことより、「気づいた時に言えなかった」ことが、この夜いちばん重い問題になった。</p>' }
+};
+
+let currentEnding = null;
+function showEnding(key){
+  currentEnding = key;
+  const e = ENDINGS[key];
+  const band = document.getElementById('endBand');
+  band.className = 'band ' + e.cls;
+  document.getElementById('endKind').textContent = e.kind;
+  document.getElementById('endTitle').textContent = e.title;
+  document.getElementById('endBody').innerHTML = e.body;
+  sheet.style.display = 'none';
+  document.getElementById('ending').classList.add('on');
+}
+
+function ask(choices){
+  return new Promise(resolve => {
+    choicesBox.innerHTML = '';
+    choices.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'choice'; b.textContent = c.label;
+      b.onclick = () => { sheet.style.display='none'; resolve(c); };
+      choicesBox.appendChild(b);
+    });
+    sheet.style.display = 'block'; scrollDown();
+  });
+}
+
+async function play(){
+  chat.innerHTML = '';
+  document.getElementById('ending').classList.remove('on');
+  document.getElementById('commentary').classList.remove('on');
+  clockEl.textContent = '21:40';
+  addDatePill('11月14日（金）');
+  await wait(400);
+
+  /* N1 */
+  await otherSay('おつかれさま。Aさんの点滴、新しいバッグに交換しといたよ', '21:40', true);
+  await otherSay('もう準備できてるから、そのまま始めてもらっていい？', '21:40', false);
+  let c = await ask([
+    { label:'ありがとうございます。今から行きますね', say:'ありがとうございます。今から行きますね' },
+    { label:'開始の前に1つだけ。隔壁、開通してありますか？', say:'開始の前に1つだけ。隔壁、開通してありますか？', follow:true }
+  ]);
+  addMe(c.say, '21:41');
+  if(c.follow){
+    await otherSay('開けた…はず。あれ、2つの液が混ざるやつだよね？', '21:41', false);
+  }
+  await wait(300);
+
+  /* N2 */
+  addScene('病室。Aさんは眠っている。バッグは吊るされ、ルートはもう接続されている。バッグの下のほう、2つの液の境目が目に入った。');
+  await wait(500);
+  c = await ask([
+    { label:'先輩がセットしてくれたものだし、このまま開始する', say:'（先輩がセットしてくれたものだし、このまま開始しよう）', to:'N5' },
+    { label:'開始の前に、バッグを軽く押して、2つの液の混ざり具合を見てみる', say:'（開始の前に、バッグを軽く押して混ざり具合を見てみよう）', to:'N3' },
+    { label:'先輩を呼んで、開始前に2人でもう一度見てもらう', say:'先輩、開始の前に、2人でもう一度だけ見てもらえますか', to:'N3b' }
+  ]);
+  addMe(c.say, '21:43');
+
+  if(c.to === 'N5'){
+    /* N5 */
+    clockEl.textContent = '22:15';
+    await wait(400);
+    addScene('開始から30分後。訪室すると、バッグは下の液だけが減っていて、上の液はほとんどそのまま残っていた。隔壁は、閉じたままだった。');
+    await wait(500);
+    c = await ask([
+      { label:'点滴を止めて隔壁を開通させる。医師と先輩にも連絡する', say:'（止めて開通させた。医師と先輩にも連絡しよう）', to:'B' },
+      { label:'開通はさせた。この時間だし、まずは様子を見て判断する', say:'（開通はさせた。まずは様子を見よう）', to:'C' }
+    ]);
+    addMe(c.say, '22:16');
+    await wait(600);
+    showEnding(c.to);
+    return;
+  }
+
+  if(c.to === 'N3b'){
+    await otherSay('いいよ、今行く。一緒に見よう', '21:44', true);
+    addScene('先輩と並んで、バッグを見直す。');
+    await wait(400);
+  }
+
+  /* N3 */
+  addScene('よく見ると、隔壁は閉じたままだった。下の液だけが出ていく状態で、上の液とは混ざっていない。');
+  await wait(500);
+  c = await ask([
+    { label:'その場で隔壁を開通させて、混ざったのを確認してから開始する', say:'（ここで開通させて、混ざったのを確認してから始めよう）', to:'N4' },
+    { label:'先輩に「閉じたままでした」と声をかけてから、開通して開始する', say:'先輩、隔壁、閉じたままでした。開通してから始めますね', to:'N4b' }
+  ]);
+  addMe(c.say, '21:45');
+  if(c.to === 'N4b'){
+    await otherSay('ほんとだ、ごめん。助かった', '21:45', false);
+  }
+  await wait(300);
+
+  /* N4 */
+  addScene('隔壁を開けると、2つの液が混ざり合い、バッグ全体が均一な色になった。');
+  await wait(500);
+  c = await ask([
+    { label:'滴下を始めて、Aさんの表情と点滴の落ち方をしばらく見てから病室を出る', say:'（落ち方と表情を見てから出よう）', to:'A' },
+    { label:'滴下だけ始めて、たまっている記録を片づけにすぐ戻る', say:'（開始した。記録がたまっているし、すぐ戻ろう）', to:'B' }
+  ]);
+  addMe(c.say, '21:47');
+  await wait(600);
+  showEnding(c.to);
+}
+
+document.getElementById('startBtn').onclick = () => {
+  document.getElementById('title').classList.remove('on');
+  play();
+};
+document.getElementById('toCommentary').onclick = () => {
+  document.getElementById('ending').classList.remove('on');
+  document.getElementById('commentary').classList.add('on');
+  document.getElementById('commentary').scrollTop = 0;
+};
+document.getElementById('retryFromEnd').onclick = () => {
+  document.getElementById('ending').classList.remove('on'); play();
+};
+document.getElementById('retryFromCom').onclick = () => {
+  document.getElementById('commentary').classList.remove('on'); play();
+};
+</script>
+</body>
+</html>
