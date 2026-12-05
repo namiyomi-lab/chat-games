@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>救急アセスメント ― 5つの症例</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { background:#0a0a0c; font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; }
+  body { display:flex; align-items:flex-start; justify-content:center; min-height:100vh; }
+  .screen { position:relative; width:390px; height:844px; overflow:hidden; background:#000; flex:none;
+    box-shadow:0 0 0 1px #2a2d30, 0 18px 50px rgba(0,0,0,.7); }
+  @media (max-width:420px){ body{ display:block; } .screen{ box-shadow:none; } }
+
+  /* ===== background photo ===== */
+  .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 62%; }
+  .grain { position:absolute; left:0; right:0; top:284px; bottom:0; pointer-events:none; opacity:.055; z-index:1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* ===== monitor (IntelliVue-style sectors) ===== */
+  .monitor { position:relative; z-index:4; background:#000; border-bottom:5px solid #26292c;
+    box-shadow:0 6px 18px rgba(0,0,0,.55); }
+  .num-font { font-family:"Helvetica Neue",Arial,sans-serif; font-variant-numeric:tabular-nums; }
+
+  .infobar { height:24px; background:#101214; display:flex; align-items:center; padding:0 8px;
+    border-bottom:1px solid #26292c; color:#cfd4d8; font-size:11px; letter-spacing:.4px; }
+  .infobar .bed { font-weight:700; color:#fff; }
+  .infobar .cat { margin-left:14px; color:#9aa2a8; }
+  .infobar .spacer { flex:1; }
+  .infobar .clock { color:#cfd4d8; }
+
+  .alarmbar { height:23px; display:none; align-items:center; padding:0 8px;
+    color:#fff; font-size:13px; font-weight:700; letter-spacing:1px; }
+  .alarmbar.show { display:flex; }
+  .alarmbar.red { background:#c80000; }
+  .alarmbar.yellow { background:#c9a227; color:#16181a; }
+  .alarmbar .side { margin-left:auto; font-size:9px; font-weight:400; letter-spacing:.5px; opacity:.85; }
+
+  .sector { display:flex; border-bottom:1px solid #1b1d1f; position:relative; }
+  .wave { position:relative; flex:none; }
+  .lead { position:absolute; top:2px; left:5px; font-size:11px; font-weight:700; z-index:2; }
+  .leadsub { position:absolute; top:16px; left:5px; font-size:7.5px; color:#5d7a5d; z-index:2;
+    font-family:"Helvetica Neue",Arial,sans-serif; letter-spacing:.3px; }
+  .tile { flex:none; padding:4px 7px 3px 8px; position:relative; }
+  .tile .labrow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .tile .lab { font-size:11px; font-weight:700; letter-spacing:.6px; }
+  .tile .limits { font-size:8px; line-height:1.25; text-align:right; opacity:.85;
+    font-family:"Helvetica Neue",Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .tile .bignum { font-weight:700; line-height:1; letter-spacing:-.5px; }
+  .tile .unit { font-size:9px; color:#8b9297; margin-left:3px; }
+  .tile .sub { font-size:9px; color:#a7adb2; margin-top:2px; }
+  .tile .sub b { color:#33c7e8; font-weight:700; }
+
+  .hr-tile { width:118px; } .hr-tile .lab, .hr-tile .bignum, .hr-tile .limits { color:#2ee66b; }
+  .hr-tile .bignum { font-size:45px; }
+  .hr-tile.alarm .bignum, .spo2-tile.alarm .bignum { animation:blink .8s steps(2,start) infinite; }
+  @keyframes blink { to { visibility:hidden; } }
+  .spo2-tile { width:118px; } .spo2-tile .lab, .spo2-tile .bignum, .spo2-tile .limits { color:#33c7e8; }
+  .spo2-tile .bignum { font-size:37px; }
+  .perf { display:inline-block; vertical-align:bottom; margin-left:7px; width:7px; height:26px; background:#173a44; position:relative; overflow:hidden; }
+  .perf i { position:absolute; left:0; right:0; bottom:0; background:#33c7e8; display:block; }
+  .resp-tile { width:84px; border-left:1px solid #1b1d1f; }
+  .resp-tile .lab, .resp-tile .bignum, .resp-tile .limits { color:#f5c81e; }
+  .resp-tile .bignum { font-size:27px; }
+  .nbp-tile { width:148px; border-left:1px solid #1b1d1f; }
+  .nbp-tile .lab { color:#ff4040; }
+  .nbp-tile .bignum { color:#f4f6f7; font-size:27px; }
+  .nbp-tile .mean { color:#c9ced2; font-size:15px; font-weight:700; }
+  .nbp-tile .sub { color:#8b9297; }
+
+  .smartkeys { height:21px; background:#141618; display:flex; align-items:stretch; }
+  .smartkeys div { flex:1; display:flex; align-items:center; justify-content:center;
+    font-size:9px; color:#aeb5ba; border-right:1px solid #26292c; letter-spacing:.5px; }
+  .smartkeys div:last-child { border-right:none; }
+
+  /* ===== choices (novel-game center bands) ===== */
+  .choices { position:absolute; left:0; right:0; top:452px; display:none; flex-direction:column; gap:13px;
+    padding:0 22px; z-index:6; }
+  .choices.show { display:flex; }
+  .choice { min-height:48px; display:flex; align-items:center; justify-content:center; text-align:center;
+    background:rgba(5,10,16,.84); border:1px solid rgba(255,255,255,.30); border-radius:2px;
+    color:#fff; font-size:14.5px; line-height:1.45; letter-spacing:.4px; padding:8px 12px;
+    text-shadow:0 1px 3px rgba(0,0,0,.8); cursor:pointer; }
+  .choice:active { background:rgba(46,80,110,.85); border-color:rgba(160,205,240,.7); }
+
+  /* ===== findings card (paper slip) ===== */
+  .card { position:absolute; left:16px; right:16px; top:330px; z-index:7; display:none;
+    background:#f6f3ec; color:#22252a; border-radius:3px; box-shadow:0 14px 34px rgba(0,0,0,.65);
+    padding:0 0 14px; max-height:336px; overflow-y:auto; }
+  .card.show { display:block; }
+  .card .chead { display:flex; align-items:center; gap:8px; padding:9px 14px 8px;
+    border-bottom:2px solid #22252a; }
+  .card .chead .ct { font-size:14px; font-weight:700; letter-spacing:1.5px; }
+  .card .chead .cs { margin-left:auto; font-size:9.5px; color:#6a6e63; letter-spacing:.5px; }
+  .card .cbody { padding:10px 14px 2px; font-size:13.5px; line-height:1.75; }
+  .card table { width:100%; border-collapse:collapse; font-size:13px; }
+  .card table td { padding:2.5px 2px; border-bottom:1px dotted #b9b4a4; }
+  .card table td.k { color:#55584f; width:44%; }
+  .card table td.v { font-weight:700; }
+  .card table td.v .num-font { letter-spacing:.2px; }
+  .card .hi { color:#b02020; font-weight:700; }
+  .card .note { font-size:11.5px; color:#55584f; margin-top:7px; line-height:1.6; }
+  .card .cbtn { display:block; margin:12px 14px 0; width:calc(100% - 28px); height:40px;
+    background:#22252a; color:#f6f3ec; border:none; border-radius:2px; font-size:14px;
+    letter-spacing:2px; cursor:pointer; font-family:inherit; }
+
+  /* ===== dialogue window ===== */
+  .dialogue { position:absolute; left:0; right:0; bottom:0; height:176px; z-index:5; cursor:pointer;
+    background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(2,6,10,.78) 26%,rgba(2,6,10,.94) 100%);
+    padding:46px 20px 0; }
+  .nameplate { position:absolute; top:17px; left:16px; background:rgba(23,42,58,.92);
+    border:1px solid rgba(140,180,210,.35); color:#eaf3fa; font-size:13px; font-weight:700;
+    padding:3px 12px 4px; letter-spacing:1.5px; border-radius:2px; }
+  .nameplate.doctor { background:rgba(52,44,20,.92); border-color:rgba(210,180,110,.4); }
+  .nameplate.patient { background:rgba(48,26,30,.92); border-color:rgba(210,140,150,.35); }
+  .dialogue p { color:#f7fafc; font-size:16px; line-height:1.85; letter-spacing:.4px;
+    text-shadow:0 1px 4px rgba(0,0,0,.9); }
+  .dialogue p.narr { color:#d8dee3; font-size:14.5px; }
+  .dlg-foot { position:absolute; right:16px; bottom:12px; display:flex; align-items:center; gap:14px; }
+  .dlg-foot .sys { font-size:9px; color:#8d99a3; letter-spacing:2px; }
+  .dlg-foot .next { color:#f0b93c; font-size:11px; animation:bob 1.1s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(3px);} }
+
+  /* ===== ending & commentary overlays ===== */
+  .overlay { position:absolute; inset:0; z-index:9; display:none; flex-direction:column;
+    background:rgba(2,5,9,.93); padding:52px 26px 30px; }
+  .overlay.show { display:flex; }
+  .overlay .etag { font-size:10.5px; letter-spacing:3px; color:#9fb4c4; margin-bottom:12px; }
+  .overlay h2 { color:#fff; font-size:24px; letter-spacing:1.5px; line-height:1.5; margin-bottom:20px; font-weight:700; }
+  .overlay .etext { color:#dde5ea; font-size:15px; line-height:2.0; letter-spacing:.4px; overflow-y:auto; }
+  .overlay .etext p { margin-bottom:14px; }
+  .overlay .btns { margin-top:auto; padding-top:22px; display:flex; flex-direction:column; gap:11px; }
+  .overlay button { height:48px; border-radius:2px; font-size:15px; letter-spacing:1.5px; cursor:pointer; font-family:inherit; }
+  .btn-main { background:#e9eef2; color:#10151a; border:none; font-weight:700; }
+  .btn-sub { background:transparent; color:#c8d3db; border:1px solid rgba(255,255,255,.35); }
+
+  .panel { position:absolute; inset:0; z-index:10; display:none; flex-direction:column;
+    background:#0b0f13; padding:40px 22px 26px; }
+  .panel.show { display:flex; }
+  .panel h2 { color:#fff; font-size:19px; letter-spacing:1.2px; margin-bottom:4px; }
+  .panel .psub { color:#8d99a3; font-size:11.5px; letter-spacing:1px; margin-bottom:16px; }
+  .panel .scroll { overflow-y:auto; flex:1; padding-right:2px; }
+  .panel h3 { color:#f0b93c; font-size:14.5px; letter-spacing:1px; margin:20px 0 7px; }
+  .panel h3:first-child { margin-top:0; }
+  .panel p, .panel li { color:#dde5ea; font-size:13.5px; line-height:1.9; }
+  .panel ul { padding-left:18px; }
+  .panel .src { color:#8d99a3; font-size:11px; line-height:1.8; }
+  .panel .hist { color:#a9c6da; font-size:12.5px; line-height:1.9; }
+  .panel .btnrow { display:flex; flex-direction:column; gap:11px; margin-top:18px; flex:none; }
+  .panel button { height:48px; border-radius:2px; font-size:15px; letter-spacing:1.5px;
+    cursor:pointer; font-family:inherit; }
+  .panel .btn-main2 { background:#e9eef2; color:#10151a; border:none; font-weight:700; }
+  .panel .btn-sub2 { background:transparent; color:#c8d3db; border:1px solid rgba(255,255,255,.35); }
+
+  /* ===== case select screen ===== */
+  .select { position:absolute; inset:0; z-index:12; display:none; flex-direction:column;
+    background:linear-gradient(180deg,rgba(3,7,11,.82) 0%,rgba(3,7,11,.96) 55%); padding:44px 22px 26px; }
+  .select.show { display:flex; }
+  .select .stag { font-size:10.5px; letter-spacing:3px; color:#9fb4c4; margin-bottom:10px; }
+  .select h1 { color:#fff; font-size:25px; letter-spacing:2px; line-height:1.5; font-weight:700; margin-bottom:8px; }
+  .select .slead { color:#c8d3db; font-size:13px; line-height:1.9; letter-spacing:.4px; margin-bottom:22px; }
+  .caseitem { display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+    background:rgba(10,18,26,.88); border:1px solid rgba(255,255,255,.22); border-radius:2px;
+    padding:14px 16px; margin-bottom:12px; cursor:pointer; font-family:inherit; }
+  .caseitem:active { background:rgba(46,80,110,.85); border-color:rgba(160,205,240,.7); }
+  .caseitem .cno { flex:none; color:#f0b93c; font-size:11px; letter-spacing:2px; font-weight:700; line-height:1.6; text-align:center; }
+  .caseitem .cno b { display:block; color:#fff; font-size:21px; letter-spacing:0; }
+  .caseitem .cmain { flex:1; }
+  .caseitem .ctitle { color:#fff; font-size:16.5px; font-weight:700; letter-spacing:.6px; line-height:1.5; }
+  .caseitem .cdesc { color:#a9b6bf; font-size:11.5px; line-height:1.6; margin-top:2px; }
+  .caseitem .carrow { flex:none; color:#f0b93c; font-size:15px; }
+  .select .sfoot { margin-top:auto; color:#77828b; font-size:10.5px; line-height:1.8; letter-spacing:.4px; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+
+  <img class="bg" src="data:image/webp;base64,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" alt="">
+
+  <!-- ===== monitor ===== -->
+  <div class="monitor">
+    <div class="infobar">
+      <span class="bed" id="bedLabel">救急 ―</span>
+      <span class="cat" id="catLabel">―</span>
+      <span class="cat">成人</span>
+      <span class="spacer"></span>
+      <span class="clock num-font" id="clock">―</span>
+    </div>
+    <div class="alarmbar red" id="alarmbar"></div>
+
+    <div class="sector">
+      <div class="wave">
+        <div class="lead" style="color:#2ee66b;">II</div>
+        <div class="leadsub">x1&nbsp;&nbsp;25 mm/s</div>
+        <canvas id="ecg" width="524" height="192" style="width:262px;height:96px;"></canvas>
+      </div>
+      <div class="tile hr-tile" id="hrTile">
+        <div class="labrow"><span class="lab">HR ♥</span><span class="limits">120<br>50</span></div>
+        <div><span class="bignum num-font" id="hrNum">―</span><span class="unit">bpm</span></div>
+      </div>
+    </div>
+
+    <div class="sector">
+      <div class="wave">
+        <div class="lead" style="color:#33c7e8;">Pleth</div>
+        <canvas id="pleth" width="524" height="128" style="width:262px;height:64px;"></canvas>
+      </div>
+      <div class="tile spo2-tile" id="spo2Tile">
+        <div class="labrow"><span class="lab">SpO2</span><span class="limits">100<br>90</span></div>
+        <div><span class="bignum num-font" id="spo2Num">―</span><span class="unit">%</span><span class="perf"><i id="perfBar" style="height:45%;"></i></span></div>
+        <div class="sub">脈拍 <b class="num-font" id="prNum">―</b></div>
+      </div>
+    </div>
+
+    <div class="sector" style="border-bottom:none;">
+      <div class="wave">
+        <div class="lead" style="color:#f5c81e;">Resp</div>
+        <canvas id="resp" width="316" height="108" style="width:158px;height:54px;"></canvas>
+      </div>
+      <div class="tile resp-tile">
+        <div class="labrow"><span class="lab">RESP</span><span class="limits">30<br>8</span></div>
+        <div><span class="bignum num-font" id="respNum">―</span><span class="unit">rpm</span></div>
+      </div>
+      <div class="tile nbp-tile">
+        <div class="labrow"><span class="lab">NBP</span><span class="unit" style="margin:0;">mmHg</span></div>
+        <div><span class="bignum num-font" id="nbpNum">―</span> <span class="mean num-font" id="nbpMean"></span></div>
+        <div class="sub num-font" id="nbpTime">―</div>
+      </div>
+    </div>
+
+    <div class="smartkeys">
+      <div>アラーム一時停止</div><div>NBP 開始</div><div>記録</div><div>メイン画面</div>
+    </div>
+  </div>
+
+  <!-- ===== choices ===== -->
+  <div class="choices" id="choices"></div>
+
+  <!-- ===== findings card ===== -->
+  <div class="card" id="card">
+    <div class="chead"><span class="ct" id="cardTitle"></span><span class="cs" id="cardSub"></span></div>
+    <div class="cbody" id="cardBody"></div>
+    <button class="cbtn" id="cardBtn">確 認</button>
+  </div>
+
+  <!-- ===== dialogue ===== -->
+  <div class="dialogue" id="dialogue">
+    <div class="nameplate" id="nameplate">先輩ナース</div>
+    <p id="dlgText"></p>
+    <div class="dlg-foot"><span class="sys">LOG&nbsp;&nbsp;AUTO&nbsp;&nbsp;SKIP</span><span class="next" id="nextMark">▼</span></div>
+  </div>
+
+  <div class="grain"></div>
+
+  <!-- ===== ending ===== -->
+  <div class="overlay" id="ending">
+    <div class="etag" id="endTag">END</div>
+    <h2 id="endTitle"></h2>
+    <div class="etext" id="endText"></div>
+    <div class="btns">
+      <button class="btn-main" id="toCommentary">解説を見る</button>
+      <button class="btn-sub" id="toSelect1">ケース選択に戻る</button>
+    </div>
+  </div>
+
+  <!-- ===== commentary ===== -->
+  <div class="panel" id="commentary">
+    <h2 id="comTitle">解説</h2>
+    <div class="psub" id="comSub"></div>
+    <div class="scroll" id="commentaryBody"></div>
+    <div class="btnrow">
+      <button class="btn-main2" id="retryCase">このケースをもう一度</button>
+      <button class="btn-sub2" id="toSelect2">ケース選択に戻る</button>
+    </div>
+  </div>
+
+  <!-- ===== case select ===== -->
+  <div class="select" id="selectScreen">
+    <div class="stag">EMERGENCY ASSESSMENT</div>
+    <h1>救急アセスメント</h1>
+    <p class="slead">救急外来に運ばれてきた5人の患者。<br>モニターと所見を読み、判断する。選択を間違えれば、患者は悪化していく。</p>
+    <div id="caseList"></div>
+    <p class="sfoot">本作品は学習用シミュレーションです。登場する症例・数値は教育目的で作成した架空のものです。</p>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   製品版：ケース定義
+   step種別: state / line / card / choice / jump / cond / ending
+   ========================================================= */
+var CASES = [];
+
+/* ================= CASE 1 ― 心室頻拍（承認済みデモ） ================= */
+CASES.push({
+  no:1, selTitle:'胸が苦しい', selDesc:'62歳 男性 ― 搬入時から血圧が低い',
+  bed:'救急 3床', cat:'62歳 男性', dateStr:'12月4日', clockStart: 2*60+13,
+  comTitle:'解説 ― CASE 1', comSub:'62歳男性・単形性心室頻拍／背景：下壁STEMI',
+  script: [
+  { label:'START', t:'state', v:{ rhythm:'VT', hr:128, spo2:91, sbp:88, dbp:54, resp:26, perf:0.45 },
+    alarm:{ show:true, level:'red', text:'*** 心室頻拍' }, nbpTime:'2:11 測定' },
+  { t:'line', who:'先輩ナース', text:'搬入されたよ。62歳男性、胸が苦しいって。\nモニター見て、どう思う？' },
+  { t:'line', who:null, text:'幅の広い波形が、規則的に続いている。心拍128。血圧88/54。SpO2 91%。額には汗が光っている。' },
+  { t:'line', who:'患者', text:'……胸が……苦しい……早く……してくれ……' },
+  { t:'choice', id:'c1', options:[
+    { label:'「聞こえますか」と声をかけ、頸動脈に触れる', go:'C1_A' },
+    { label:'12誘導心電図をつける。まず波形を確定させたい', go:'C1_B', fx:function(){ FLAGS.delay++; } },
+    { label:'血圧を測り直す。カフのずれかもしれない', go:'C1_C', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'C1_A', t:'line', who:null, text:'脈は速く、弱いけれど触れる。呼びかけに目は開くが、返事はあいまいだ。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_B', t:'state', v:{ spo2:89, sbp:82, dbp:50, perf:0.38 }, nbpNow:true, clockAdd:2 },
+  { t:'line', who:null, text:'電極を貼り終えるまで、2分が過ぎた。その間に顔色が悪くなり、血圧も下がってきた。' },
+  { t:'line', who:'先輩ナース', text:'ちょっと……ぐったりしてきたよ、この人。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_C', t:'state', v:{ sbp:86, dbp:52, perf:0.42 }, nbpNow:true, clockAdd:1 },
+  { t:'line', who:null, text:'測り直しても86/52。本当に低い。患者の手は、さっきより冷たくなっている。' },
+  { t:'jump', to:'EXAM' },
+
+  { label:'EXAM', t:'card', kind:'身体所見', sub:'救急外来 3床',
+    html:'<table>'
+      + '<tr><td class="k">意識</td><td class="v">JCS I-2 ― 呼びかけで開眼、見当識あいまい</td></tr>'
+      + '<tr><td class="k">皮膚</td><td class="v">冷汗あり、全身に冷感</td></tr>'
+      + '<tr><td class="k">脈拍</td><td class="v">橈骨動脈 微弱・速脈／頸動脈は触知可</td></tr>'
+      + '<tr><td class="k">呼吸</td><td class="v">26回/分、努力様 ― 肺音は清、ラ音なし</td></tr>'
+      + '<tr><td class="k">頸静脈</td><td class="v">怒張なし</td></tr>'
+      + '<tr><td class="k">浮腫</td><td class="v">下腿浮腫なし</td></tr>'
+      + '</table><div class="note">搬入時バイタル： HR 128 ／ BP 88/54 ／ SpO2 91%（室内気）／ 体温 36.4℃</div>' },
+  { t:'line', who:'先輩ナース', text:'脈はあるけど、弱いね。\nこのまま様子を見るのは、怖い気がする。' },
+  { t:'choice', id:'c2', options:[
+    { label:'血圧も意識も落ちている。不安定な頻拍だと思う', go:'C2_A' },
+    { label:'脈が触れるうちは保たれている。薬で戻るか見たい', go:'C2_B' },
+    { label:'上室性頻拍かもしれない。バルサルバを試してみる', go:'C2_C', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'C2_A', t:'line', who:'医師', text:'うん、不安定だね。胸痛も意識の低下もある。\nすぐ対応しよう。' },
+  { t:'jump', to:'ACT' },
+  { label:'C2_B', t:'line', who:'医師', text:'薬から入る手もあるけど……この血圧がなあ。\n判断は、急いだ方がいいと思うよ。' },
+  { t:'jump', to:'ACT' },
+  { label:'C2_C', t:'state', v:{ spo2:90 }, clockAdd:2 },
+  { t:'line', who:null, text:'息こらえをしてもらうが、波形は変わらない。患者の苦しそうな声だけが、少し弱くなった。' },
+  { t:'jump', to:'ACT' },
+
+  { label:'ACT', t:'line', who:'先輩ナース', text:'先生、指示をお願いします。\n何からいく？' },
+  { t:'choice', id:'c3', options:[
+    { label:'同期カルディオバージョンの準備を進め、鎮静を確認する', go:'SHOCK_OK' },
+    { label:'アミオダロンの点滴を準備する。効くまで見守る', go:'DRUG', fx:function(){ FLAGS.cause='drug'; } },
+    { label:'ベラパミル静注を医師に提案してみる', go:'VERA', fx:function(){ FLAGS.cause='verapamil'; } }
+  ]},
+  { label:'SHOCK_OK', t:'line', who:null, text:'鎮静薬が入り、パッドが貼られる。「同期、入ってます」――ショック。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:94, spo2:96, sbp:106, dbp:68, resp:18, perf:0.85 },
+    alarm:{ show:false }, nbpNow:true, clockAdd:4 },
+  { t:'line', who:null, text:'波形が、変わった。細い波形が、ゆっくりと並んでいる。血圧106/68。SpO2 96%。' },
+  { t:'line', who:'患者', text:'……あれ……少し、楽になった……' },
+  { t:'jump', to:'ECG12' },
+  { label:'DRUG', t:'line', who:null, text:'点滴が始まった。薬が回るのを待つ間、モニターの波形は変わらない。' },
+  { t:'state', v:{ hr:133, spo2:87, sbp:74, dbp:44, perf:0.3 }, nbpNow:true, clockAdd:5 },
+  { t:'line', who:'先輩ナース', text:'意識、落ちてきた！　目が閉じてる！' },
+  { t:'jump', to:'DETERIORATE' },
+  { label:'VERA', t:'line', who:null, text:'静注の直後、血圧が崩れた。数字が、みるみる下がっていく。' },
+  { t:'state', v:{ hr:126, spo2:84, sbp:56, dbp:30, perf:0.18 }, nbpNow:true, clockAdd:2 },
+  { t:'line', who:'先輩ナース', text:'脈、弱い……さっきより触れにくい！' },
+  { t:'jump', to:'DETERIORATE' },
+
+  { label:'DETERIORATE', t:'state', v:{ rhythm:'VF', hr:null, spo2:null, resp:0, perf:0 },
+    alarm:{ show:true, level:'red', text:'*** 心室細動' }, clockAdd:1 },
+  { t:'line', who:null, text:'波形が、乱れた。脈はない。あえぎのような呼吸が、一度だけあった。' },
+  { t:'line', who:'先輩ナース', text:'心室細動！　脈もない！　誰か来て！' },
+  { t:'choice', id:'c4d', options:[
+    { label:'すぐ胸骨圧迫を始める。除細動器を持ってくるよう声をかける', go:'CPR_GOOD', fx:function(){ FLAGS.cpr='good'; } },
+    { label:'バッグバルブマスクで換気を始める。まず酸素だ', go:'CPR_FAIR', fx:function(){ FLAGS.cpr='fair'; } },
+    { label:'医師が来るまで、脈の確認とモニター監視を続ける', go:'CPR_POOR', fx:function(){ FLAGS.cpr='poor'; } }
+  ]},
+  { label:'CPR_GOOD', t:'line', who:null, text:'圧迫が始まった。パッドが貼られ、充電の音。「離れて」――ショック。一度で、波形が戻った。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:108, spo2:93, sbp:92, dbp:58, resp:14, perf:0.6 },
+    alarm:{ show:false }, nbpNow:true, clockAdd:6 },
+  { t:'line', who:'先輩ナース', text:'戻った！　脈、触れる！……けど、意識は戻らないね。' },
+  { t:'jump', to:'POST_ROSC' },
+  { label:'CPR_FAIR', t:'line', who:null, text:'換気が始まった。圧迫の開始は少し遅れ、除細動まで2回のショックが要ったが――波形が、戻った。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:112, spo2:92, sbp:90, dbp:56, resp:14, perf:0.55 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:11 },
+  { t:'line', who:'先輩ナース', text:'自己心拍、再開した。……でも、意識は戻らない。' },
+  { t:'jump', to:'POST_ROSC' },
+  { label:'CPR_POOR', t:'line', who:null, text:'確認を繰り返すうちに、数分が過ぎた。ようやく圧迫が始まり、除細動が何度も繰り返される。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:118, spo2:89, sbp:84, dbp:50, resp:12, perf:0.45 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:19 },
+  { t:'line', who:'先輩ナース', text:'……戻った。けど、時間が、かかりすぎた。' },
+  { t:'jump', to:'POST_ROSC' },
+
+  { label:'POST_ROSC', t:'line', who:null, text:'気管挿管され、人工呼吸器につながれた。鎮静が入り、患者は眠っている。' },
+  { t:'line', who:'医師', text:'原因を詰めよう。12誘導と血ガス、エコーの結果が出てる。' },
+  { t:'card', kind:'12誘導心電図', sub:'自己心拍再開後',
+    html:'<table>'
+      + '<tr><td class="k">II・III・aVF</td><td class="v"><span class="hi">ST上昇 2mm</span></td></tr>'
+      + '<tr><td class="k">I・aVL</td><td class="v">相反性のST低下</td></tr>'
+      + '<tr><td class="k">V1〜V4</td><td class="v">著変なし</td></tr>'
+      + '<tr><td class="k">V5・V6</td><td class="v">軽度のST低下</td></tr>'
+      + '<tr><td class="k">調律</td><td class="v">洞調律 ― 幅の広い波形は消失</td></tr>'
+      + '</table>' },
+  { t:'card', kind:'血液ガス分析', sub:'動脈血 ― 人工呼吸器管理中',
+    html:'<table>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.24</span></td></tr>'
+      + '<tr><td class="k">PaCO2</td><td class="v"><span class="num-font">41</span> torr</td></tr>'
+      + '<tr><td class="k">PaO2</td><td class="v"><span class="num-font">96</span> torr（FiO2 0.6）</td></tr>'
+      + '<tr><td class="k">HCO3-</td><td class="v"><span class="num-font">17.2</span> mmol/L</td></tr>'
+      + '<tr><td class="k">乳酸</td><td class="v"><span class="hi"><span class="num-font">6.8</span> mmol/L</span></td></tr>'
+      + '<tr><td class="k">K</td><td class="v"><span class="num-font">4.9</span> mmol/L</td></tr>'
+      + '<tr><td class="k">血糖</td><td class="v"><span class="num-font">238</span> mg/dL</td></tr>'
+      + '</table>' },
+  { t:'card', kind:'心エコー', sub:'ベッドサイド',
+    html:'<table>'
+      + '<tr><td class="k">壁運動</td><td class="v">下壁〜下側壁の<span class="hi">著明な低下</span></td></tr>'
+      + '<tr><td class="k">EF</td><td class="v"><span class="num-font">35</span>%</td></tr>'
+      + '<tr><td class="k">右室</td><td class="v">拡大なし</td></tr>'
+      + '<tr><td class="k">心嚢液</td><td class="v">なし</td></tr>'
+      + '<tr><td class="k">大動脈</td><td class="v">解離を示唆する所見なし</td></tr>'
+      + '</table>' },
+  { t:'choice', id:'c5d', options:[
+    { label:'下壁の心筋梗塞が、頻拍の引き金になっていそうだ', go:'ROSC_JUDGE_A' },
+    { label:'カリウムの異常が、不整脈の主因じゃないか', go:'ROSC_JUDGE_B' },
+    { label:'肺塞栓が隠れている可能性を、まず追いたい', go:'ROSC_JUDGE_C' }
+  ]},
+  { label:'ROSC_JUDGE_A', t:'line', who:'医師', text:'同意見だ。下壁の梗塞が背景にある。\nカテの適応も含めて、上と相談する。' },
+  { t:'cond', fn:function(){ return (FLAGS.cpr==='poor') || (FLAGS.cause==='verapamil' && FLAGS.cpr!=='good'); }, yes:'END_C', no:'END_B' },
+  { label:'ROSC_JUDGE_B', t:'line', who:'医師', text:'Kは4.9。少し高いけど、これだけで心室頻拍にはならない。\n心電図のST上昇の方が、本命だと思う。' },
+  { t:'cond', fn:function(){ return (FLAGS.cpr==='poor') || (FLAGS.cause==='verapamil' && FLAGS.cpr!=='good'); }, yes:'END_C', no:'END_B' },
+  { label:'ROSC_JUDGE_C', t:'line', who:'医師', text:'エコーで右室は広がってない。塞栓より、心電図の下壁変化を追うべきだね。' },
+  { t:'cond', fn:function(){ return (FLAGS.cpr==='poor') || (FLAGS.cause==='verapamil' && FLAGS.cpr!=='good'); }, yes:'END_C', no:'END_B' },
+
+  { label:'ECG12', t:'line', who:'医師', text:'戻ったね。じゃあ、原因だ。\n12誘導、もう出てるよ。' },
+  { t:'card', kind:'12誘導心電図', sub:'カルディオバージョン後',
+    html:'<table>'
+      + '<tr><td class="k">II・III・aVF</td><td class="v"><span class="hi">ST上昇 2mm</span></td></tr>'
+      + '<tr><td class="k">I・aVL</td><td class="v">相反性のST低下</td></tr>'
+      + '<tr><td class="k">V1〜V4</td><td class="v">著変なし</td></tr>'
+      + '<tr><td class="k">V5・V6</td><td class="v">軽度のST低下</td></tr>'
+      + '<tr><td class="k">調律</td><td class="v">洞調律 ― 幅の広い波形は消失</td></tr>'
+      + '</table>' },
+  { t:'choice', id:'c4s', options:[
+    { label:'下壁の心筋梗塞が、頻拍の引き金になっていそうだ', go:'S_JUDGE_A' },
+    { label:'頻拍が続いたための、二次性のST変化かもしれない', go:'S_JUDGE_B' },
+    { label:'電解質の異常が隠れていないか、先に確かめたい', go:'S_JUDGE_C' }
+  ]},
+  { label:'S_JUDGE_A', t:'line', who:'医師', text:'だと思う。下壁のSTEMIが背景だ。\n血ガスも出てる、見てみよう。' },
+  { t:'jump', to:'GAS' },
+  { label:'S_JUDGE_B', t:'line', who:'医師', text:'二次性もあり得る。ただ、相反性の低下まであるのが気になる。\n血ガスも合わせて見よう。' },
+  { t:'jump', to:'GAS' },
+  { label:'S_JUDGE_C', t:'line', who:'医師', text:'ちょうど血ガスが返ってきた。\n電解質も含めて、そこで確認しよう。' },
+  { t:'jump', to:'GAS' },
+
+  { label:'GAS', t:'card', kind:'血液ガス分析', sub:'動脈血 ― 酸素マスク 2L',
+    html:'<table>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.32</span></td></tr>'
+      + '<tr><td class="k">PaCO2</td><td class="v"><span class="num-font">33</span> torr</td></tr>'
+      + '<tr><td class="k">PaO2</td><td class="v"><span class="num-font">71</span> torr</td></tr>'
+      + '<tr><td class="k">HCO3-</td><td class="v"><span class="num-font">16.8</span> mmol/L</td></tr>'
+      + '<tr><td class="k">乳酸</td><td class="v"><span class="hi"><span class="num-font">4.6</span> mmol/L</span></td></tr>'
+      + '<tr><td class="k">K</td><td class="v"><span class="num-font">4.8</span> mmol/L</td></tr>'
+      + '<tr><td class="k">血糖</td><td class="v"><span class="num-font">212</span> mg/dL</td></tr>'
+      + '<tr><td class="k">Hb</td><td class="v"><span class="num-font">13.8</span> g/dL</td></tr>'
+      + '</table>' },
+  { t:'choice', id:'c5s', options:[
+    { label:'乳酸が上がっている。低灌流が続いていた証拠だ', go:'GAS_A' },
+    { label:'pHは保たれている。まだ許容できる範囲だと思う', go:'GAS_B' },
+    { label:'カリウム4.8が気になる。不整脈の原因はここだ', go:'GAS_C' }
+  ]},
+  { label:'GAS_A', t:'line', who:'医師', text:'そう。pHが保たれて見えても、乳酸4.6は「全身が低灌流だった」って言ってる。' },
+  { t:'jump', to:'ECHO' },
+  { label:'GAS_B', t:'line', who:'医師', text:'pHは代償で保たれてるだけだよ。乳酸を見て。4.6ある。\n低灌流は、確かにあった。' },
+  { t:'jump', to:'ECHO' },
+  { label:'GAS_C', t:'line', who:'医師', text:'4.8は軽い上昇で、心室頻拍の主因にはしにくい。\nそれより乳酸4.6。低灌流の証拠だね。' },
+  { t:'jump', to:'ECHO' },
+
+  { label:'ECHO', t:'card', kind:'心エコー', sub:'ベッドサイド',
+    html:'<table>'
+      + '<tr><td class="k">壁運動</td><td class="v">下壁〜下側壁の<span class="hi">著明な低下</span></td></tr>'
+      + '<tr><td class="k">EF</td><td class="v"><span class="num-font">38</span>%</td></tr>'
+      + '<tr><td class="k">僧帽弁逆流</td><td class="v">軽度</td></tr>'
+      + '<tr><td class="k">右室</td><td class="v">拡大なし</td></tr>'
+      + '<tr><td class="k">心嚢液</td><td class="v">なし</td></tr>'
+      + '</table>' },
+  { t:'line', who:'医師', text:'エコーでも、下壁が動いてない。\nどうする？' },
+  { t:'choice', id:'c6s', options:[
+    { label:'カテーテル室へ連絡し、緊急カテの段取りを始める', go:'CATH_NOW', fx:function(){ FLAGS.cath='now'; } },
+    { label:'トロポニンの結果が出てから、方針を判断する', go:'CATH_LATE', fx:function(){ FLAGS.cath='late'; } },
+    { label:'今夜はCCUで様子を見る。朝の回診で決める', go:'CATH_WATCH', fx:function(){ FLAGS.cath='watch'; } }
+  ]},
+  { label:'CATH_NOW', t:'jump', to:'END_A' },
+  { label:'CATH_LATE', t:'line', who:null, text:'結果を待つ間、再び胸の痛みが強くなり、血圧が下がった。あわててカテーテル室へ運ぶことになった。' },
+  { t:'state', v:{ hr:102, spo2:94, sbp:96, dbp:60, perf:0.7 }, nbpNow:true, clockAdd:38 },
+  { t:'jump', to:'END_B' },
+  { label:'CATH_WATCH', t:'line', who:null, text:'深夜、モニターのアラームが鳴った。再びの心室頻拍。電気ショックで戻したが、患者は挿管され、眠らされた。' },
+  { t:'state', v:{ hr:110, spo2:93, sbp:94, dbp:58, perf:0.6 }, nbpNow:true, clockAdd:95 },
+  { t:'jump', to:'END_B' },
+
+  { label:'END_A', t:'ending', id:'A', tag:'END ― 安定化', title:'カテーテル室へ',
+    text:'<p>緊急カテーテル検査で、右冠動脈の閉塞が見つかった。ステントが入り、血流が戻る。</p>'
+       + '<p>患者はCCUへ。翌朝、ベッドの上で「助かったよ」と笑った。</p>'
+       + '<p>胸痛の訴えから、まだ数時間。心筋が助かるかどうかは、この速さで決まっていた。</p>' },
+  { label:'END_B', t:'ending', id:'B', tag:'END ― 集中治療', title:'挿管して、ICUへ',
+    text:'<p>患者は挿管され、ICUへ運ばれた。原因の治療は、これからだ。</p>'
+       + '<p>やるべきことはやった。けれど、途中で失われた時間の分だけ、回復への道は長くなった。</p>'
+       + '<p>最初の数分に何を選ぶか。それが、この夜のすべてだった。</p>' },
+  { label:'END_C', t:'ending', id:'C', tag:'END ― 蘇生のあと', title:'意識は、戻らなかった',
+    text:'<p>自己心拍は戻った。けれど、低酸素の時間が長すぎた。</p>'
+       + '<p>ICUで治療は続くが、意識が戻るかどうかは分からない。医師が家族に、静かに説明を始めていた。</p>'
+       + '<p>分岐点は、ずっと前にあった。血圧が下がった頻拍を前にした、あの数分の判断だ。</p>' }
+  ],
+  commentary: function(){
+    return '<h3>この症例の正体</h3>'
+    + '<p>単形性心室頻拍（脈あり・不安定）。背景に下壁のST上昇型心筋梗塞（右冠動脈領域）があり、心筋虚血が頻拍の引き金になっていた。</p>'
+    + '<h3>決め手になった所見</h3>'
+    + '<ul>'
+    + '<li>幅の広いQRSが規則的に続く頻拍に、血圧低下・胸痛・意識の低下が重なっていた ― 「不安定な頻拍」の徴候そのもの</li>'
+    + '<li>冷汗・末梢冷感・弱い脈 ― ショックの身体所見</li>'
+    + '<li>12誘導の II・III・aVF のST上昇と、I・aVL の相反性低下 ― 下壁梗塞のパターン</li>'
+    + '<li>乳酸の上昇（4.6、蘇生後は6.8） ― pHが保たれて見えても、組織の低灌流があった証拠</li>'
+    + '<li>エコーの下壁〜下側壁の壁運動低下 ― 心電図の責任領域と一致する</li>'
+    + '</ul>'
+    + '<h3>対応の原則</h3>'
+    + '<ul>'
+    + '<li>脈のある「不安定な」頻拍では、同期カルディオバージョンが第一選択。鎮静を確認して、待たない</li>'
+    + '<li>アミオダロンは「安定した」単形性心室頻拍に使う薬。不安定な状態では、効くまでの時間が命取りになる</li>'
+    + '<li>ベラパミルは心室頻拍に投与すると血行動態が破綻しうる。幅の広いQRSの頻拍では使わない</li>'
+    + '<li>心停止では、胸骨圧迫と早期の除細動が最優先。換気や確認のために圧迫とショックを遅らせない</li>'
+    + '<li>STEMIの治療は緊急カテーテル。確定診断を待つ間にも、心筋の壊死は進んでいく</li>'
+    + '</ul>'
+    + '<h3>あなたの選択</h3>'
+    + '<p class="hist">' + FLAGS.history.map(function(h){ return '・' + h; }).join('<br>') + '</p>'
+    + '<h3>出典</h3>'
+    + '<p class="src">日本蘇生協議会『JRC蘇生ガイドライン2020』（頻拍・心停止のアルゴリズム）<br>'
+    + 'American Heart Association, Guidelines for CPR and ECC 2020（ACLS Tachycardia Algorithm）<br>'
+    + '日本循環器学会『急性冠症候群ガイドライン（2018年改訂版）』</p>';
+  }
+});
+</script>
+
+<script>
+/* ================= CASE 2 ― 肺血栓塞栓症 ================= */
+CASES.push({
+  no:2, selTitle:'息が、吸えない', selDesc:'58歳 女性 ― ギプス固定中、突然の呼吸苦',
+  bed:'救急 5床', cat:'58歳 女性', dateStr:'12月6日', clockStart: 21*60+47,
+  comTitle:'解説 ― CASE 2', comSub:'58歳女性・急性肺血栓塞栓症（ショック合併）',
+  script: [
+  { label:'START', t:'state', v:{ rhythm:'SINUS', hr:124, spo2:88, sbp:104, dbp:66, resp:30, perf:0.5 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpTime:'21:45 測定' },
+  { t:'line', who:'先輩ナース', text:'58歳の女性。下肢の骨折でギプス中なんだけど、トイレに行こうとしたら急に息が苦しくなったって。' },
+  { t:'line', who:null, text:'呼吸は速く、浅い。SpO2 88%。心拍124の洞性頻脈。血圧は、まだ保たれている。' },
+  { t:'line', who:'患者', text:'息が……吸っても、入ってこない……' },
+  { t:'choice', id:'c1', options:[
+    { label:'酸素を投与して、静脈路と12誘導心電図を取る', go:'C1_A' },
+    { label:'気管支拡張薬の吸入を試す。喘息発作かもしれない', go:'C1_B', fx:function(){ FLAGS.delay++; } },
+    { label:'過呼吸気味だ。落ち着くよう声をかけ、少し様子を見る', go:'C1_C', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'C1_A', t:'line', who:null, text:'酸素が入り、ルートが確保された。心電図の電極を貼る間も、呼吸は速いままだ。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_B', t:'state', v:{ spo2:87, hr:127 }, clockAdd:4 },
+  { t:'line', who:null, text:'吸入を終えても、苦しさは変わらない。肺の音にも、はっきりした喘鳴はない。' },
+  { t:'line', who:'先輩ナース', text:'効いてないね……。酸素、始めよう。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_C', t:'state', v:{ spo2:85, hr:131, resp:32 }, clockAdd:3 },
+  { t:'line', who:null, text:'声をかけても呼吸は速いままで、数字はむしろ悪くなった。唇の色が、少し悪い。' },
+  { t:'line', who:'先輩ナース', text:'落ち着く様子、ないよ。この人。' },
+  { t:'jump', to:'EXAM' },
+
+  { label:'EXAM', t:'card', kind:'身体所見', sub:'救急外来 5床',
+    html:'<table>'
+      + '<tr><td class="k">意識</td><td class="v">清明 ― 不安が強い</td></tr>'
+      + '<tr><td class="k">呼吸</td><td class="v">30回/分、浅い ― 肺音は清、喘鳴なし</td></tr>'
+      + '<tr><td class="k">心音</td><td class="v">頻脈、II音の亢進気味</td></tr>'
+      + '<tr><td class="k">頸静脈</td><td class="v">軽度の怒張あり</td></tr>'
+      + '<tr><td class="k">左下腿</td><td class="v">ギプス固定中 ― ふくらはぎに腫脹と圧痛</td></tr>'
+      + '<tr><td class="k">体温</td><td class="v">36.8℃ ― 発熱なし</td></tr>'
+      + '</table><div class="note">既往： 2週間前に左脛骨骨折、ギプス固定で自宅療養中。搬入時 SpO2 88%（室内気）</div>' },
+  { t:'line', who:'先輩ナース', text:'肺の音はきれいなのに、酸素が上がらないね……。\nなんだろう、これ。' },
+  { t:'choice', id:'c2', options:[
+    { label:'音の異常がない肺で、この低酸素と頻脈。血栓が肺に詰まった可能性を考える', go:'C2_A' },
+    { label:'心不全の悪化かもしれない。利尿薬を医師に相談してみる', go:'C2_B' },
+    { label:'肺炎の始まりかもしれない。胸部レントゲンと抗菌薬で様子を見る', go:'C2_C' }
+  ]},
+  { label:'C2_A', t:'line', who:'医師', text:'うん、塞栓を疑う場面だね。心電図とガス、エコーで詰めよう。' },
+  { t:'jump', to:'TESTS' },
+  { label:'C2_B', t:'line', who:'医師', text:'頸静脈は張ってるけど、肺は乾いてる。うっ血とは、少し違う気がする。\nエコーで右心を見てみよう。' },
+  { t:'jump', to:'TESTS' },
+  { label:'C2_C', t:'line', who:'医師', text:'レントゲンは、ほぼ正常だった。熱もない。\n肺炎だけでは説明しにくいね。' },
+  { t:'jump', to:'TESTS' },
+
+  { label:'TESTS', t:'card', kind:'12誘導心電図', sub:'搬入時',
+    html:'<table>'
+      + '<tr><td class="k">調律</td><td class="v">洞性頻脈 <span class="num-font">124</span>/分</td></tr>'
+      + '<tr><td class="k">I・aVL</td><td class="v">深いS波（S1）</td></tr>'
+      + '<tr><td class="k">III</td><td class="v">Q波とT波の陰転（Q3T3）</td></tr>'
+      + '<tr><td class="k">V1〜V3</td><td class="v">T波の陰転</td></tr>'
+      + '<tr><td class="k">その他</td><td class="v">不完全右脚ブロック型</td></tr>'
+      + '</table><div class="note">右室への負荷を示すパターン（S1Q3T3）がそろっている</div>' },
+  { t:'card', kind:'血液ガス分析', sub:'動脈血 ― 室内気',
+    html:'<table>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.47</span></td></tr>'
+      + '<tr><td class="k">PaCO2</td><td class="v"><span class="num-font">29</span> torr</td></tr>'
+      + '<tr><td class="k">PaO2</td><td class="v"><span class="hi"><span class="num-font">58</span> torr</span></td></tr>'
+      + '<tr><td class="k">HCO3-</td><td class="v"><span class="num-font">21.0</span> mmol/L</td></tr>'
+      + '<tr><td class="k">乳酸</td><td class="v"><span class="num-font">2.4</span> mmol/L</td></tr>'
+      + '<tr><td class="k">Dダイマー</td><td class="v"><span class="hi"><span class="num-font">8.6</span> μg/mL</span></td></tr>'
+      + '</table>' },
+  { t:'card', kind:'心エコー', sub:'ベッドサイド',
+    html:'<table>'
+      + '<tr><td class="k">右室</td><td class="v"><span class="hi">拡大あり</span> ― 左室を圧排（D-shape）</td></tr>'
+      + '<tr><td class="k">心室中隔</td><td class="v">扁平化 ― 右室の圧負荷</td></tr>'
+      + '<tr><td class="k">左室 EF</td><td class="v"><span class="num-font">55</span>% ― 保たれている</td></tr>'
+      + '<tr><td class="k">下大静脈</td><td class="v">拡張、呼吸性変動なし</td></tr>'
+      + '<tr><td class="k">心嚢液</td><td class="v">なし</td></tr>'
+      + '</table>' },
+  { t:'line', who:'医師', text:'右心に負荷がかかってる。\n次、どうする？' },
+  { t:'choice', id:'c3', options:[
+    { label:'造影CTで肺動脈を確認しに行く。血圧はまだ保たれている', go:'CT_GO' },
+    { label:'エコーの所見が強い。CTの前にヘパリンを開始する', go:'CT_HEP', fx:function(){ FLAGS.heparinEarly=true; } },
+    { label:'Dダイマーは非特異的だ。数値が落ち着くまで経過を見る', go:'WAIT', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'CT_HEP', t:'line', who:null, text:'ヘパリンの持続投与が始まった。その足で、CT室へ向かう。' },
+  { t:'jump', to:'CT_RESULT' },
+  { label:'CT_GO', t:'jump', to:'CT_RESULT' },
+  { label:'WAIT', t:'state', v:{ sbp:92, dbp:56, hr:133, spo2:86, perf:0.4 }, nbpNow:true, clockAdd:14 },
+  { t:'line', who:null, text:'待つ間に、血圧が下がってきた。顔色が悪い。あわててCTへ運ぶ。' },
+  { t:'jump', to:'CT_RESULT' },
+
+  { label:'CT_RESULT', t:'card', kind:'造影CT', sub:'胸部 ― 肺動脈相',
+    html:'<table>'
+      + '<tr><td class="k">肺動脈</td><td class="v"><span class="hi">両側主肺動脈〜区域枝に大きな血栓</span></td></tr>'
+      + '<tr><td class="k">右室／左室比</td><td class="v"><span class="num-font">1.4</span> ― 右室拡大</td></tr>'
+      + '<tr><td class="k">肺野</td><td class="v">浸潤影なし</td></tr>'
+      + '<tr><td class="k">胸水</td><td class="v">少量（左）</td></tr>'
+      + '</table>' },
+  { t:'state', v:{ sbp:88, dbp:56, hr:134, spo2:89, perf:0.38 }, nbpNow:true, clockAdd:6,
+    alarm:{ show:true, level:'red', text:'*** 血圧低下' } },
+  { t:'line', who:null, text:'CTから戻る途中、血圧が88まで下がった。手が冷たい。ショックだ。' },
+  { t:'line', who:'医師', text:'ショックを伴う肺塞栓だ。\n血流を戻す治療が要る。どう動く？' },
+  { t:'choice', id:'c4', options:[
+    { label:'血栓溶解療法を始める。詰まりそのものを溶かしに行く', go:'LYTIC' },
+    { label:'ヘパリンを軸に、ノルアドレナリンで血圧を支える', go:'PRESSOR' },
+    { label:'輸液を急速に入れる。まず循環を太くする', go:'FLUID', fx:function(){ FLAGS.fluidFirst=true; } }
+  ]},
+  { label:'FLUID', t:'state', v:{ sbp:78, dbp:48, spo2:86, perf:0.3 }, nbpNow:true, clockAdd:8 },
+  { t:'line', who:null, text:'輸液を入れても血圧は戻らず、むしろ下がった。張った右室が、左室をさらに圧迫している。' },
+  { t:'line', who:'医師', text:'右室がパンク寸前だ。輸液はここまで。\n方針を変えよう。' },
+  { t:'choice', id:'c5', options:[
+    { label:'血栓溶解療法に切り替える', go:'LYTIC_LATE', fx:function(){ FLAGS.lyticLate=true; } },
+    { label:'ノルアドレナリンで支えながら、カテーテル治療を呼ぶ', go:'PRESSOR' }
+  ]},
+  { label:'LYTIC', t:'line', who:null, text:'溶解薬が入り始めた。30分、1時間――モニターの数字が、少しずつ戻ってくる。' },
+  { t:'state', v:{ hr:112, spo2:94, sbp:102, dbp:64, resp:24, perf:0.62 },
+    alarm:{ show:false }, nbpNow:true, clockAdd:65 },
+  { t:'jump', to:'END_A' },
+  { label:'LYTIC_LATE', t:'line', who:null, text:'溶解薬が入った。戻りはゆっくりだが、血圧が3桁に届いた。' },
+  { t:'state', v:{ hr:118, spo2:92, sbp:100, dbp:62, resp:26, perf:0.55 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:80 },
+  { t:'jump', to:'END_B' },
+  { label:'PRESSOR', t:'line', who:null, text:'昇圧薬で血圧は支えられた。血栓そのものは残ったままだが、ICUでカテーテル治療の段取りが進んでいく。' },
+  { t:'state', v:{ hr:120, spo2:92, sbp:98, dbp:60, resp:26, perf:0.52 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:45 },
+  { t:'cond', fn:function(){ return !!FLAGS.heparinEarly; }, yes:'END_A2', no:'END_B' },
+
+  { label:'END_A', t:'ending', id:'A', tag:'END ― 再灌流', title:'血流が、戻った',
+    text:'<p>血栓溶解療法で肺動脈の血流が戻り、血圧と酸素化が回復した。患者はICUへ。</p>'
+       + '<p>翌日、酸素の管が外れた。「息が、吸える」――患者が小さく笑った。</p>'
+       + '<p>「肺の音がきれいなのに苦しい」という違和感が、すべての始まりだった。</p>' },
+  { label:'END_A2', t:'ending', id:'A', tag:'END ― 再灌流', title:'血流が、戻った',
+    text:'<p>早い段階のヘパリンと昇圧で持ちこたえ、カテーテル治療で血栓が除かれた。患者はICUへ。</p>'
+       + '<p>翌日、酸素の管が外れた。「息が、吸える」――患者が小さく笑った。</p>'
+       + '<p>「肺の音がきれいなのに苦しい」という違和感が、すべての始まりだった。</p>' },
+  { label:'END_B', t:'ending', id:'B', tag:'END ― 集中治療', title:'ICUで、治療は続く',
+    text:'<p>命はつながった。けれど右室の負担は長く残り、ICUでの治療が続くことになった。</p>'
+       + '<p>ショックに至る前の数分と、ショックのあとの一手。その両方が、この患者の行く末を分けていた。</p>' }
+  ],
+  commentary: function(){
+    return '<h3>この症例の正体</h3>'
+    + '<p>急性肺血栓塞栓症。下肢の深部静脈血栓（ギプス固定による血流うっ滞が背景）が肺動脈に詰まり、右室に急激な圧負荷がかかった。血圧低下を伴う「ショック型」へ進行した症例。</p>'
+    + '<h3>決め手になった所見</h3>'
+    + '<ul>'
+    + '<li>突然の呼吸困難＋頻脈＋低酸素なのに、肺の聴診は清 ― 「肺そのもの」ではなく「肺の血流」の問題を示す組み合わせ</li>'
+    + '<li>心電図のS1Q3T3とV1〜V3のT波陰転 ― 右室負荷のパターン</li>'
+    + '<li>血ガスの PaO2 低下と PaCO2 低下 ― 換気が増えているのに酸素が取り込めない（死腔の増大）</li>'
+    + '<li>エコーの右室拡大・D-shape・下大静脈の拡張 ― 右室圧負荷の直接所見</li>'
+    + '<li>ギプス固定中の下腿の腫脹と圧痛 ― 血栓の発生源</li>'
+    + '</ul>'
+    + '<h3>対応の原則</h3>'
+    + '<ul>'
+    + '<li>臨床的に可能性が高い時点で、Dダイマーの結果を待たず造影CTへ進む。Dダイマーは「可能性が低い例」の除外に使う検査</li>'
+    + '<li>ショックを伴う肺塞栓では、血栓溶解療法などの再灌流療法が治療の中心になる</li>'
+    + '<li>右室不全に大量輸液は禁物。張った右室が左室を圧迫し、かえって循環が悪化する</li>'
+    + '<li>抗凝固（ヘパリン）は早期に。診断の確定を待つ間にも血栓は育つ</li>'
+    + '</ul>'
+    + '<h3>あなたの選択</h3>'
+    + '<p class="hist">' + FLAGS.history.map(function(h){ return '・' + h; }).join('<br>') + '</p>'
+    + '<h3>出典</h3>'
+    + '<p class="src">日本循環器学会『肺血栓塞栓症および深部静脈血栓症の診断，治療，予防に関するガイドライン（2017年改訂版）』<br>'
+    + 'European Society of Cardiology, 2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism</p>';
+  }
+});
+</script>
+
+<script>
+/* ================= CASE 3 ― 敗血症性ショック ================= */
+CASES.push({
+  no:3, selTitle:'熱があって、ぐったり', selDesc:'74歳 女性 ― 悪寒のあと、反応が鈍い',
+  bed:'救急 2床', cat:'74歳 女性', dateStr:'12月8日', clockStart: 3*60+26,
+  comTitle:'解説 ― CASE 3', comSub:'74歳女性・敗血症性ショック（尿路感染）',
+  script: [
+  { label:'START', t:'state', v:{ rhythm:'SINUS', hr:118, spo2:95, sbp:92, dbp:48, resp:24, perf:0.55 },
+    alarm:{ show:false }, nbpTime:'3:24 測定' },
+  { t:'line', who:'先輩ナース', text:'74歳の女性。夕方から熱と悪寒があって、今はぐったりしてる。尿の出も悪いって、家族が。' },
+  { t:'line', who:null, text:'体温39.4℃。皮膚は温かく、末梢まで熱い。なのに血圧は92/48。呼びかけへの反応が、鈍い。' },
+  { t:'line', who:'患者', text:'……寒い……ガタガタ、する……' },
+  { t:'choice', id:'c1', options:[
+    { label:'血液培養を取って、乳酸を測り、輸液と酸素を開始する', go:'C1_A', fx:function(){ FLAGS.bundle=true; } },
+    { label:'解熱薬を入れる。熱が下がれば、楽になるはずだ', go:'C1_B', fx:function(){ FLAGS.delay++; } },
+    { label:'検査の結果が出そろってから、治療方針を決める', go:'C1_C', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'C1_A', t:'line', who:null, text:'培養のボトルに血が入り、輸液が走り始めた。採血の結果を待つ間も、モニターから目が離せない。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_B', t:'state', v:{ sbp:86, dbp:44, hr:122 }, nbpNow:true, clockAdd:25 },
+  { t:'line', who:null, text:'熱は少し下がった。けれど血圧は86まで落ち、患者の反応はさらに鈍くなった。' },
+  { t:'line', who:'先輩ナース', text:'熱より、血圧が心配になってきた……。' },
+  { t:'jump', to:'EXAM' },
+  { label:'C1_C', t:'state', v:{ sbp:84, dbp:42, hr:124, perf:0.48 }, nbpNow:true, clockAdd:30 },
+  { t:'line', who:null, text:'結果を待つ30分で、血圧は84まで下がった。尿は、ほとんど出ていない。' },
+  { t:'jump', to:'EXAM' },
+
+  { label:'EXAM', t:'card', kind:'身体所見', sub:'救急外来 2床',
+    html:'<table>'
+      + '<tr><td class="k">意識</td><td class="v">JCS II-10 ― 刺激で開眼、受け答えはあいまい</td></tr>'
+      + '<tr><td class="k">体温</td><td class="v"><span class="num-font">39.4</span>℃ ― 悪寒戦慄あり</td></tr>'
+      + '<tr><td class="k">皮膚</td><td class="v">温かい ― 毛細血管再充満は3秒に延長</td></tr>'
+      + '<tr><td class="k">呼吸</td><td class="v">24回/分 ― 肺音は清</td></tr>'
+      + '<tr><td class="k">尿量</td><td class="v"><span class="hi">乏尿</span> ― 来院後ほぼなし</td></tr>'
+      + '<tr><td class="k">訴え</td><td class="v">昨日から頻尿と排尿時痛（家族の話）</td></tr>'
+      + '</table><div class="note">搬入時バイタル： HR 118 ／ BP 92/48 ／ SpO2 95%（室内気）</div>' },
+  { t:'card', kind:'血液ガス分析・採血', sub:'動脈血 ― 輸液開始後',
+    html:'<table>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.31</span></td></tr>'
+      + '<tr><td class="k">乳酸</td><td class="v"><span class="hi"><span class="num-font">4.4</span> mmol/L</span></td></tr>'
+      + '<tr><td class="k">HCO3-</td><td class="v"><span class="num-font">15.0</span> mmol/L</td></tr>'
+      + '<tr><td class="k">WBC</td><td class="v"><span class="num-font">15,800</span> /μL</td></tr>'
+      + '<tr><td class="k">CRP</td><td class="v"><span class="num-font">18.2</span> mg/dL</td></tr>'
+      + '<tr><td class="k">クレアチニン</td><td class="v"><span class="num-font">1.9</span> mg/dL ― 上昇</td></tr>'
+      + '<tr><td class="k">血小板</td><td class="v"><span class="num-font">11</span> 万/μL ― 低下</td></tr>'
+      + '<tr><td class="k">総ビリルビン</td><td class="v"><span class="num-font">1.8</span> mg/dL ― 上昇</td></tr>'
+      + '</table>' },
+  { t:'line', who:'先輩ナース', text:'乳酸4.4……。臓器の数字も、いくつか動き始めてる。' },
+  { t:'choice', id:'c2', options:[
+    { label:'感染に血圧低下と乳酸上昇が重なっている。敗血症性ショックとして動く', go:'C2_A' },
+    { label:'脱水が主だろう。輸液をしっかり入れれば、戻るはずだ', go:'C2_B' },
+    { label:'高齢者の発熱だ。解熱して、帰宅の判断も視野に入れる', go:'C2_C' }
+  ]},
+  { label:'C2_A', t:'line', who:'医師', text:'その読みでいいと思う。ショックとして、バンドルで畳みかけよう。' },
+  { t:'jump', to:'ABX' },
+  { label:'C2_B', t:'line', who:'医師', text:'輸液は要る。でも乳酸4.4に意識の低下、臓器の数字まで動いてる。\n脱水だけでは、説明がつかないよ。' },
+  { t:'jump', to:'ABX' },
+  { label:'C2_C', t:'line', who:'先輩ナース', text:'この血圧と意識で、帰すのは……怖いです。' },
+  { t:'line', who:'医師', text:'うん、帰す場面じゃない。ショックとして扱おう。' },
+  { t:'jump', to:'ABX' },
+
+  { label:'ABX', t:'line', who:'医師', text:'抗菌薬、いつ入れる？' },
+  { t:'choice', id:'c3', options:[
+    { label:'血液培養を取ったあと、広域の抗菌薬をすぐ開始する', go:'ABX_EARLY', fx:function(){ FLAGS.abx='early'; } },
+    { label:'感染源をCTで確定させてから、抗菌薬を選ぶ', go:'ABX_CT', fx:function(){ FLAGS.abx='late'; } },
+    { label:'感受性の結果を見てから、的を絞って抗菌薬を使う', go:'ABX_WAIT', fx:function(){ FLAGS.abx='late'; } }
+  ]},
+  { label:'ABX_EARLY', t:'line', who:null, text:'培養の直後、抗菌薬の点滴が始まった。尿路からの感染を軸に、カバーは広く取ってある。' },
+  { t:'jump', to:'PRESSOR' },
+  { label:'ABX_CT', t:'state', v:{ sbp:85, dbp:43 }, nbpNow:true, clockAdd:35 },
+  { t:'line', who:null, text:'CTで腎盂の腫大は確認できた。けれど、その間に血圧はさらに下がっていた。抗菌薬は、まだ入っていない。' },
+  { t:'jump', to:'PRESSOR' },
+  { label:'ABX_WAIT', t:'state', v:{ sbp:85, dbp:43 }, nbpNow:true, clockAdd:40 },
+  { t:'line', who:null, text:'感受性の結果は、すぐには返らない。その間にも、感染は全身を回っていく。ようやく広域の抗菌薬が始まった。' },
+  { t:'jump', to:'PRESSOR' },
+
+  { label:'PRESSOR', t:'state', v:{ sbp:88, dbp:45, hr:120 }, nbpNow:true, clockAdd:5,
+    alarm:{ show:true, level:'yellow', text:'** 血圧低下' } },
+  { t:'line', who:null, text:'輸液は1リットル入った。それでも平均血圧は60に届かない。末梢の冷たさが出てきた。' },
+  { t:'line', who:'医師', text:'輸液だけじゃ足りないね。\n次、どうする？' },
+  { t:'choice', id:'c4', options:[
+    { label:'ノルアドレナリンを開始して、平均血圧65を目指す', go:'NA_GOOD', fx:function(){ FLAGS.pressor='early'; } },
+    { label:'輸液をもっと速く入れる。あと1リットルで判断する', go:'NA_FLUID', fx:function(){ FLAGS.pressor='late'; } },
+    { label:'ドパミンを使って、心拍と血圧を一緒に上げる', go:'NA_DOPA', fx:function(){ FLAGS.pressor='late'; } }
+  ]},
+  { label:'NA_GOOD', t:'line', who:null, text:'昇圧薬が走り、平均血圧が65を超えた。手足に、少しずつ温かさが戻る。' },
+  { t:'state', v:{ sbp:102, dbp:56, hr:112, perf:0.62 }, alarm:{ show:false }, nbpNow:true, clockAdd:30 },
+  { t:'cond', fn:function(){ return FLAGS.abx==='early'; }, yes:'END_A', no:'END_B' },
+  { label:'NA_FLUID', t:'state', v:{ sbp:82, dbp:40, spo2:93, hr:126, perf:0.42 }, nbpNow:true, clockAdd:35 },
+  { t:'line', who:null, text:'追加の輸液でも血圧は戻らない。肺に水の音が混じり始めた。医師が昇圧薬の開始を決めたが、もう最初の判断から、ずいぶん時間が経っている。' },
+  { t:'cond', fn:function(){ return FLAGS.abx==='early'; }, yes:'END_B', no:'END_C' },
+  { label:'NA_DOPA', t:'state', v:{ rhythm:'VT', hr:152, sbp:90, dbp:46, perf:0.45 }, nbpNow:true, clockAdd:10,
+    alarm:{ show:true, level:'red', text:'*** 心室頻拍' } },
+  { t:'line', who:null, text:'ドパミンの開始直後、心拍が跳ね上がり、波形が乱れた。薬を止め、ノルアドレナリンに切り替える。落ち着くまでに、また時間を使った。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:118, sbp:96, dbp:50, perf:0.5 },
+    alarm:{ show:true, level:'yellow', text:'** 血圧低下' }, nbpNow:true, clockAdd:25 },
+  { t:'cond', fn:function(){ return FLAGS.abx==='early'; }, yes:'END_B', no:'END_C' },
+
+  { label:'END_A', t:'ending', id:'A', tag:'END ― 早期バンドル', title:'数字が、戻ってきた',
+    text:'<p>培養・抗菌薬・輸液・昇圧が、最初の1時間にそろった。乳酸は下がり始め、尿も出てきた。患者はICUへ。</p>'
+       + '<p>翌朝、熱は37℃台。「昨夜は、寒くて……」と、患者が昨夜のことを話し始めた。</p>'
+       + '<p>敗血症の治療は、時間との競争だ。この夜、その競争に勝った。</p>' },
+  { label:'END_B', t:'ending', id:'B', tag:'END ― 集中治療', title:'ICUで、治療は続く',
+    text:'<p>血圧は戻った。けれど腎臓の数字は悪化し、数日間の集中治療が必要になった。</p>'
+       + '<p>やるべき治療は、すべてやった。ただ、その開始が遅れた分だけ、臓器の回復は遅れる。</p>'
+       + '<p>「あと30分早く」が、この病気では何度も顔を出す。</p>' },
+  { label:'END_C', t:'ending', id:'C', tag:'END ― 多臓器不全', title:'臓器が、ついてこなかった',
+    text:'<p>その夜のうちに呼吸不全が進み、挿管された。腎不全も進み、透析の準備が始まる。</p>'
+       + '<p>抗菌薬も昇圧も、最終的には入った。けれど感染とショックが先行する時間が長すぎた。</p>'
+       + '<p>分岐点は、発熱と低血圧がそろった、あの最初の場面にあった。</p>' }
+  ],
+  commentary: function(){
+    return '<h3>この症例の正体</h3>'
+    + '<p>敗血症性ショック。腎盂腎炎（尿路感染）を感染源に、感染への反応が全身の循環を破綻させた。発熱・低血圧・乳酸上昇・意識変容・乏尿がそろい、腎・肝・血液の臓器障害も始まっていた。</p>'
+    + '<h3>決め手になった所見</h3>'
+    + '<ul>'
+    + '<li>発熱＋悪寒戦慄に、血圧92/48（脈圧の開大） ― 血管が開いてしまうタイプのショック（初期は皮膚が温かい）</li>'
+    + '<li>乳酸 4.4 ― 血圧の数字以上に、組織の低灌流が進んでいた証拠</li>'
+    + '<li>意識の低下と乏尿 ― 脳と腎臓、臓器灌流の低下が症状に出ている</li>'
+    + '<li>クレアチニン上昇・血小板低下・ビリルビン上昇 ― 複数臓器への波及（SOFAスコアの考え方）</li>'
+    + '<li>頻尿・排尿時痛の前駆症状 ― 感染源（尿路）の手がかり</li>'
+    + '</ul>'
+    + '<h3>対応の原則</h3>'
+    + '<ul>'
+    + '<li>認識したら1時間以内に： 乳酸測定、血液培養、広域抗菌薬、輸液、昇圧の判断を束ねて進める（hour-1 bundle）</li>'
+    + '<li>抗菌薬は「診断が確定してから」ではなく「培養を取ったらすぐ」。遅れるほど予後が悪くなる</li>'
+    + '<li>輸液に反応しない低血圧では、ノルアドレナリンが第一選択。平均血圧65mmHgが目標</li>'
+    + '<li>ドパミンは不整脈のリスクが高く、昇圧の第一選択にはしない</li>'
+    + '<li>解熱は症状の緩和にはなっても、ショックの治療にはならない</li>'
+    + '</ul>'
+    + '<h3>あなたの選択</h3>'
+    + '<p class="hist">' + FLAGS.history.map(function(h){ return '・' + h; }).join('<br>') + '</p>'
+    + '<h3>出典</h3>'
+    + '<p class="src">Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021<br>'
+    + '日本集中治療医学会・日本救急医学会『日本版敗血症診療ガイドライン2024』</p>';
+  }
+});
+</script>
+
+<script>
+/* ================= CASE 4 ― 高カリウム血症 ================= */
+CASES.push({
+  no:4, selTitle:'手足に、力が入らない', selDesc:'71歳 男性 ― 透析を一度休んだ週末明け',
+  bed:'救急 7床', cat:'71歳 男性', dateStr:'12月11日', clockStart: 18*60+12,
+  comTitle:'解説 ― CASE 4', comSub:'71歳男性・高カリウム血症（透析患者）',
+  script: [
+  { label:'START', t:'state', v:{ rhythm:'PEAK', hr:54, spo2:97, sbp:146, dbp:84, resp:16, perf:0.8 },
+    alarm:{ show:true, level:'yellow', text:'** HR 低下' }, nbpTime:'18:10 測定' },
+  { t:'line', who:'先輩ナース', text:'71歳の男性。透析中なんだけど、週末に一度、休んじゃったそうで。今日は体に力が入らないって。' },
+  { t:'line', who:null, text:'モニターのT波が、異様に高く尖っている。心拍54。QRSの幅も、少し広い気がする。' },
+  { t:'line', who:'患者', text:'……手足が、重くて……動かしにくい……' },
+  { t:'choice', id:'c1', options:[
+    { label:'T波が尖っている。採血と血ガスで、カリウムを確かめる', go:'C1_A' },
+    { label:'徐脈が気になる。アトロピンを準備して反応を見る', go:'C1_B', fx:function(){ FLAGS.delay++; } },
+    { label:'次の透析まで、食事のカリウムに気をつけて様子を見る', go:'C1_C', fx:function(){ FLAGS.delay++; } }
+  ]},
+  { label:'C1_A', t:'line', who:null, text:'血ガスの結果が、すぐに戻ってきた。' },
+  { t:'jump', to:'LAB' },
+  { label:'C1_B', t:'state', v:{ rhythm:'WIDEK', hr:50 }, clockAdd:6 },
+  { t:'line', who:null, text:'アトロピンに、心拍はほとんど反応しない。その間にもQRSは幅を広げ、P波が見えにくくなってきた。' },
+  { t:'line', who:'先輩ナース', text:'波形、さっきより変だよ……。血ガス、急ごう。' },
+  { t:'jump', to:'LAB' },
+  { label:'C1_C', t:'state', v:{ rhythm:'WIDEK', hr:46, sbp:132, dbp:76 }, clockAdd:9 },
+  { t:'line', who:null, text:'様子を見るうちに、心拍は46まで落ち、波形の幅が広がった。患者の返事も、遅くなっている。' },
+  { t:'line', who:'先輩ナース', text:'これは待てない。血ガスを取ろう！' },
+  { t:'jump', to:'LAB' },
+
+  { label:'LAB', t:'card', kind:'血液ガス分析', sub:'静脈血 ― 搬入時',
+    html:'<table>'
+      + '<tr><td class="k">K</td><td class="v"><span class="hi"><span class="num-font">7.2</span> mmol/L</span></td></tr>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.28</span></td></tr>'
+      + '<tr><td class="k">HCO3-</td><td class="v"><span class="num-font">16.1</span> mmol/L</td></tr>'
+      + '<tr><td class="k">Na</td><td class="v"><span class="num-font">131</span> mmol/L</td></tr>'
+      + '<tr><td class="k">イオン化Ca</td><td class="v"><span class="num-font">0.98</span> mmol/L ― やや低値</td></tr>'
+      + '<tr><td class="k">血糖</td><td class="v"><span class="num-font">156</span> mg/dL</td></tr>'
+      + '<tr><td class="k">乳酸</td><td class="v"><span class="num-font">1.8</span> mmol/L</td></tr>'
+      + '</table>' },
+  { t:'card', kind:'12誘導心電図', sub:'搬入時',
+    html:'<table>'
+      + '<tr><td class="k">T波</td><td class="v"><span class="hi">高く尖ったT波（テント状）</span></td></tr>'
+      + '<tr><td class="k">P波</td><td class="v">平坦化 ― ほぼ消失</td></tr>'
+      + '<tr><td class="k">QRS幅</td><td class="v"><span class="num-font">142</span> ms ― 拡大</td></tr>'
+      + '<tr><td class="k">心拍数</td><td class="v"><span class="num-font">52</span>/分 ― 徐脈</td></tr>'
+      + '</table><div class="note">心電図の変化は、高カリウム血症の進行そのものを映している</div>' },
+  { t:'line', who:'医師', text:'K 7.2。心電図も出てる。\nまず、何をする？' },
+  { t:'choice', id:'c2', options:[
+    { label:'グルコン酸カルシウムを静注する。心筋を守るのが先だ', go:'CA_GOOD', fx:function(){ FLAGS.ca='early'; } },
+    { label:'インスリンとブドウ糖で、カリウムを細胞の中へ移す', go:'INSULIN', fx:function(){ FLAGS.ca='late'; } },
+    { label:'利尿薬で、尿からカリウムを出しに行く', go:'DIURETIC', fx:function(){ FLAGS.ca='late'; } }
+  ]},
+  { label:'CA_GOOD', t:'line', who:null, text:'カルシウムが入ると、数分で波形が変わった。T波の高さが落ち、QRSが細くなる。' },
+  { t:'state', v:{ rhythm:'PEAK', hr:62, sbp:142, dbp:80 }, alarm:{ show:false }, nbpNow:true, clockAdd:5 },
+  { t:'line', who:'先輩ナース', text:'波形、戻ってきた！　でもカリウム自体は、まだ体の中だよ。' },
+  { t:'jump', to:'SHIFT' },
+  { label:'INSULIN', t:'state', v:{ rhythm:'WIDEK', hr:49 }, clockAdd:12 },
+  { t:'line', who:null, text:'インスリンでKは下がり始めた。けれど心筋を守る治療が入っていない波形は、不安定なままだ。医師がカルシウムの追加を決めた。' },
+  { t:'state', v:{ rhythm:'PEAK', hr:58 }, nbpNow:true, clockAdd:6 },
+  { t:'jump', to:'SHIFT' },
+  { label:'DIURETIC', t:'state', v:{ rhythm:'SINE', hr:38, sbp:118, dbp:64, perf:0.5 }, nbpNow:true, clockAdd:10,
+    alarm:{ show:true, level:'red', text:'*** 重度徐脈' } },
+  { t:'line', who:null, text:'尿は、ほとんど出ていない。透析で腎臓が働いていないこの患者に、利尿薬は届かなかった。波形が、波打つような形に崩れていく。' },
+  { t:'line', who:'先輩ナース', text:'波形が変だ！　脈も、遅い……！' },
+  { t:'jump', to:'ARREST' },
+
+  { label:'SHIFT', t:'card', kind:'血液ガス分析（再検）', sub:'治療開始 30分後',
+    html:'<table>'
+      + '<tr><td class="k">K</td><td class="v"><span class="num-font">6.1</span> mmol/L ― 低下傾向</td></tr>'
+      + '<tr><td class="k">pH</td><td class="v"><span class="num-font">7.31</span></td></tr>'
+      + '<tr><td class="k">血糖</td><td class="v"><span class="num-font">142</span> mg/dL</td></tr>'
+      + '</table><div class="note">カルシウムとインスリンで「つないでいる」状態。体の中のカリウム総量は、まだ減っていない</div>' },
+  { t:'line', who:'医師', text:'波形は守れた。あとは、カリウムを体から出す番だ。\nどうする？' },
+  { t:'choice', id:'c3', options:[
+    { label:'緊急透析の手配を進める。今夜のうちに回す', go:'DIALYSIS_NOW' },
+    { label:'明日の通常の透析枠まで、薬でつないで様子を見る', go:'DIALYSIS_TMRW' },
+    { label:'カリウム吸着薬を内服して、腸から出すのを待つ', go:'BINDER' }
+  ]},
+  { label:'DIALYSIS_NOW', t:'jump', to:'END_A' },
+  { label:'DIALYSIS_TMRW', t:'state', v:{ rhythm:'PEAK', hr:56 }, clockAdd:150 },
+  { t:'line', who:null, text:'深夜、薬の効果が切れる頃に、再びT波が尖り始めた。あわてて緊急透析が組まれる。' },
+  { t:'jump', to:'END_B' },
+  { label:'BINDER', t:'state', v:{ rhythm:'PEAK', hr:57 }, clockAdd:120 },
+  { t:'line', who:null, text:'吸着薬の効きはゆっくりで、夜の再検でもKは6台のままだった。結局、緊急透析の手配が始まった。' },
+  { t:'jump', to:'END_B' },
+
+  { label:'ARREST', t:'state', v:{ rhythm:'VF', hr:null, spo2:null, resp:0, perf:0 },
+    alarm:{ show:true, level:'red', text:'*** 心室細動' }, clockAdd:2 },
+  { t:'line', who:null, text:'波形が乱れ、消えた。脈はない。' },
+  { t:'line', who:'先輩ナース', text:'心停止！　圧迫始めて！　カルシウムと、透析の手配も！' },
+  { t:'choice', id:'c4d', options:[
+    { label:'すぐ胸骨圧迫を始める。除細動とカルシウム投与を並行する', go:'CPR_GOOD', fx:function(){ FLAGS.cpr='good'; } },
+    { label:'バッグバルブマスクで換気を始める。まず酸素だ', go:'CPR_FAIR', fx:function(){ FLAGS.cpr='fair'; } },
+    { label:'医師が来るまで、脈の確認とモニター監視を続ける', go:'CPR_POOR', fx:function(){ FLAGS.cpr='poor'; } }
+  ]},
+  { label:'CPR_GOOD', t:'line', who:null, text:'圧迫と除細動、カルシウムとインスリンが並行して入った。緊急透析の回路が組まれる頃、波形が戻った。' },
+  { t:'state', v:{ rhythm:'PEAK', hr:72, spo2:94, sbp:104, dbp:62, resp:12, perf:0.6 },
+    alarm:{ show:true, level:'yellow', text:'** HR 低下' }, nbpNow:true, clockAdd:25 },
+  { t:'jump', to:'END_B2' },
+  { label:'CPR_FAIR', t:'line', who:null, text:'圧迫の開始が少し遅れたが、蘇生と透析の準備が進み、自己心拍が再開した。意識は、まだ戻らない。' },
+  { t:'state', v:{ rhythm:'PEAK', hr:76, spo2:93, sbp:100, dbp:60, resp:12, perf:0.55 },
+    alarm:{ show:true, level:'yellow', text:'** HR 低下' }, nbpNow:true, clockAdd:34 },
+  { t:'jump', to:'END_B2' },
+  { label:'CPR_POOR', t:'line', who:null, text:'確認を繰り返すうちに、時間が過ぎた。蘇生は長く続き、ようやく心拍は戻ったが――。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:88, spo2:90, sbp:96, dbp:58, resp:12, perf:0.45 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:48 },
+  { t:'jump', to:'END_C' },
+
+  { label:'END_A', t:'ending', id:'A', tag:'END ― 除去まで完了', title:'透析室へ',
+    text:'<p>その夜のうちに緊急透析が回り、カリウムは正常域まで下がった。波形は、すっかり普通の形に戻っている。</p>'
+       + '<p>翌朝、患者は箸を握って笑った。「週末、休んだのが悪かった」</p>'
+       + '<p>守る・移す・出す。3つの段階を、順番に外さなかった夜だった。</p>' },
+  { label:'END_B', t:'ending', id:'B', tag:'END ― 夜中の緊急透析', title:'夜中の緊急透析',
+    text:'<p>結局、その夜のうちに緊急透析が組まれた。カリウムは下がり、患者は助かった。</p>'
+       + '<p>薬で「つなぐ」治療には、必ず切れる時間が来る。出す治療まで一気に進めるかどうかが、分かれ目だった。</p>' },
+  { label:'END_B2', t:'ending', id:'B', tag:'END ― 蘇生と透析', title:'戻ってきた波形',
+    text:'<p>自己心拍が再開し、緊急透析でカリウムは下がった。意識の回復を待つ日々が始まる。</p>'
+       + '<p>心停止にまで進ませてしまった代償は大きい。波形が崩れる前に打てる手が、いくつもあった。</p>' },
+  { label:'END_C', t:'ending', id:'C', tag:'END ― 蘇生のあと', title:'意識は、戻らなかった',
+    text:'<p>心拍は戻った。けれど、止まっていた時間が長すぎた。</p>'
+       + '<p>高カリウムの波形は、ずっと前から警告を出していた。尖ったT波、広がるQRS。その一手ずつが、分岐点だった。</p>' }
+  ],
+  commentary: function(){
+    return '<h3>この症例の正体</h3>'
+    + '<p>高カリウム血症。透析を1回休んだことでカリウムが排泄できず、血清K 7.2 mmol/Lまで上昇。心筋の興奮伝導が障害され、心停止の一歩手前まで進んでいた。</p>'
+    + '<h3>決め手になった所見</h3>'
+    + '<ul>'
+    + '<li>高く尖ったT波（テント状T波） ― 高カリウム血症の最も早い心電図サイン</li>'
+    + '<li>P波の平坦化・消失とQRS幅の拡大 ― 障害が進行している証拠。この先は正弦波（サインカーブ）を経て心停止に至る</li>'
+    + '<li>徐脈と「手足に力が入らない」という脱力 ― 神経・筋への影響</li>'
+    + '<li>透析を休んだ病歴 ― カリウムが体にたまる理由が、病歴の中にあった</li>'
+    + '<li>アトロピンに反応しない徐脈 ― 伝導系そのものではなく、心筋の膜の問題であることの裏付け</li>'
+    + '</ul>'
+    + '<h3>対応の原則</h3>'
+    + '<ul>'
+    + '<li>治療は3段階： ①カルシウムで心筋の膜を安定させる（Kは下がらないが、心臓を守る） ②インスリン＋ブドウ糖などで細胞内へ移す ③透析や吸着薬で体から出す</li>'
+    + '<li>心電図に変化が出ていれば、血液検査の確定を待たずに治療を始める。波形そのものが重症度の指標</li>'
+    + '<li>カルシウムと細胞内移行は「つなぎ」。根本は除去（透析）で、再上昇（リバウンド）を前提に手配を急ぐ</li>'
+    + '<li>腎機能のない患者に利尿薬は効かない。患者の背景と治療の届き先をセットで考える</li>'
+    + '</ul>'
+    + '<h3>あなたの選択</h3>'
+    + '<p class="hist">' + FLAGS.history.map(function(h){ return '・' + h; }).join('<br>') + '</p>'
+    + '<h3>出典</h3>'
+    + '<p class="src">日本腎臓学会『エビデンスに基づくCKD診療ガイドライン2018』（電解質異常の管理）<br>'
+    + '日本蘇生協議会『JRC蘇生ガイドライン2020』（高カリウム血症に伴う心停止の対応）<br>'
+    + 'UK Kidney Association, Clinical Practice Guideline: Treatment of Acute Hyperkalaemia in Adults（2023）</p>';
+  }
+});
+</script>
+
+<script>
+/* ================= CASE 5 ― アナフィラキシー ================= */
+CASES.push({
+  no:5, selTitle:'点滴のあと、息が苦しい', selDesc:'45歳 女性 ― 抗菌薬を開始して5分後',
+  bed:'救急 1床', cat:'45歳 女性', dateStr:'12月13日', clockStart: 14*60+38,
+  comTitle:'解説 ― CASE 5', comSub:'45歳女性・アナフィラキシー（抗菌薬）',
+  script: [
+  { label:'START', t:'state', v:{ rhythm:'SINUS', hr:122, spo2:93, sbp:84, dbp:50, resp:26, perf:0.5 },
+    alarm:{ show:true, level:'yellow', text:'** 血圧低下' }, nbpTime:'14:36 測定' },
+  { t:'line', who:'先輩ナース', text:'肺炎の抗菌薬、点滴を始めたところなの。5分で顔が赤くなって、息が苦しいって言い出した。' },
+  { t:'line', who:null, text:'全身に蕁麻疹が広がっている。唇は腫れぼったく、息を吐くたびにヒューヒューと音がする。血圧84/50。' },
+  { t:'line', who:'患者', text:'……息が……しにくい……体中が、かゆい……' },
+  { t:'choice', id:'c1', options:[
+    { label:'点滴を止めて、アドレナリンを大腿外側に筋注する', go:'EPI_IM', fx:function(){ FLAGS.epi='early'; } },
+    { label:'抗ヒスタミン薬とステロイドを入れて、反応が引くか見る', go:'ANTIHIST', fx:function(){ FLAGS.epi='late'; } },
+    { label:'アドレナリンを静注で、少しずつ入れてみる', go:'EPI_IV', fx:function(){ FLAGS.epi='iv'; } }
+  ]},
+  { label:'EPI_IM', t:'line', who:null, text:'筋注の数分後、ヒューヒューという音が消え、蕁麻疹が薄くなり始めた。血圧も、戻ってきた。' },
+  { t:'state', v:{ hr:106, spo2:97, sbp:106, dbp:66, resp:18, perf:0.75 },
+    alarm:{ show:false }, nbpNow:true, clockAdd:8 },
+  { t:'jump', to:'AFTER' },
+  { label:'ANTIHIST', t:'state', v:{ spo2:88, sbp:76, dbp:44, hr:130, resp:30, perf:0.38 }, nbpNow:true, clockAdd:9,
+    alarm:{ show:true, level:'red', text:'*** 血圧低下' } },
+  { t:'line', who:null, text:'薬は入ったが、苦しさは増していく。声がかすれ、吸うときにも音がするようになった。喉が、腫れてきている。' },
+  { t:'line', who:'先輩ナース', text:'まずい、気道が腫れてきてる！' },
+  { t:'jump', to:'RESCUE' },
+  { label:'EPI_IV', t:'state', v:{ rhythm:'VT', hr:168, sbp:118, dbp:72, perf:0.6 }, nbpNow:true, clockAdd:2,
+    alarm:{ show:true, level:'red', text:'*** 心室頻拍' } },
+  { t:'line', who:null, text:'静注の直後、動悸とともに波形が乱れた。頻拍が数十秒続き、冷や汗が出る。ようやく波形は戻ったが、呼吸の苦しさは残ったままだ。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:128, spo2:90, sbp:80, dbp:46, resp:28, perf:0.42 }, nbpNow:true, clockAdd:4,
+    alarm:{ show:true, level:'red', text:'*** 血圧低下' } },
+  { t:'jump', to:'RESCUE' },
+
+  { label:'RESCUE', t:'line', who:'医師', text:'アナフィラキシーだ。まだ、本命の治療が入っていない。\n次、どうする？' },
+  { t:'choice', id:'c2', options:[
+    { label:'今度こそ、アドレナリンを大腿外側に筋注する', go:'EPI_LATE', fx:function(){ FLAGS.epiLate=true; } },
+    { label:'気道が心配だ。挿管の準備を先に進める', go:'INTUBATE' },
+    { label:'輸液を急速に入れて、血圧を支えながら様子を見る', go:'FLUID_ONLY', fx:function(){ FLAGS.epiLate=true; } }
+  ]},
+  { label:'EPI_LATE', t:'line', who:null, text:'筋注のあと、かすれた声に力が戻り、血圧も上がってきた。腫れも、少しずつ引いていく。' },
+  { t:'state', v:{ hr:110, spo2:96, sbp:100, dbp:62, resp:20, perf:0.68 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:10 },
+  { t:'jump', to:'AFTER' },
+  { label:'INTUBATE', t:'line', who:null, text:'喉頭の腫れで視野が取れず、挿管は難航した。外科的気道確保の準備が進む中、医師がアドレナリンを筋注し、腫れが引いてようやく管が入った。' },
+  { t:'state', v:{ hr:112, spo2:95, sbp:98, dbp:60, resp:14, perf:0.6 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:18 },
+  { t:'jump', to:'END_B' },
+  { label:'FLUID_ONLY', t:'state', v:{ rhythm:'FLAT', hr:null, spo2:null, resp:0, perf:0 }, nbpNow:true, clockAdd:6,
+    alarm:{ show:true, level:'red', text:'*** 心停止' } },
+  { t:'line', who:null, text:'輸液が入るそばから、血圧が消えた。気道も閉じかけている。脈が、触れない。' },
+  { t:'line', who:'先輩ナース', text:'心停止！　圧迫始めて！　アドレナリンも！' },
+  { t:'choice', id:'c3d', options:[
+    { label:'すぐ胸骨圧迫を始める。アドレナリンの投与と気道確保を並行する', go:'CPR_GOOD', fx:function(){ FLAGS.cpr='good'; } },
+    { label:'バッグバルブマスクで換気を始める。まず酸素だ', go:'CPR_FAIR', fx:function(){ FLAGS.cpr='fair'; } },
+    { label:'医師が来るまで、脈の確認とモニター監視を続ける', go:'CPR_POOR', fx:function(){ FLAGS.cpr='poor'; } }
+  ]},
+  { label:'CPR_GOOD', t:'line', who:null, text:'圧迫とアドレナリンで、数分後に脈が戻った。気道は挿管で確保された。腫れは、まだ残っている。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:116, spo2:94, sbp:96, dbp:58, resp:14, perf:0.55 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:9 },
+  { t:'jump', to:'END_B' },
+  { label:'CPR_FAIR', t:'line', who:null, text:'腫れた気道では換気が入りにくく、圧迫の開始も遅れたが、アドレナリンと挿管で自己心拍が再開した。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:118, spo2:92, sbp:94, dbp:56, resp:14, perf:0.5 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:16 },
+  { t:'jump', to:'END_B' },
+  { label:'CPR_POOR', t:'line', who:null, text:'確認を繰り返すうちに、時間が過ぎた。蘇生は長く続き、ようやく心拍は戻ったが――。' },
+  { t:'state', v:{ rhythm:'SINUS', hr:120, spo2:90, sbp:92, dbp:54, resp:12, perf:0.45 },
+    alarm:{ show:true, level:'yellow', text:'** SpO2 低下' }, nbpNow:true, clockAdd:30 },
+  { t:'jump', to:'END_C' },
+
+  { label:'AFTER', t:'line', who:'先輩ナース', text:'だいぶ楽になったね。蕁麻疹も引いてきた。\n……このあと、どうする？' },
+  { t:'choice', id:'c3', options:[
+    { label:'二相性の反応に備えて、経過観察の入院を手配する', go:'OBSERVE' },
+    { label:'症状が消えたので、予定していた検査と治療を再開する', go:'RESUME' },
+    { label:'楽になったなら帰宅でよい。頓服だけ渡しておく', go:'DISCHARGE' }
+  ]},
+  { label:'OBSERVE', t:'cond', fn:function(){ return FLAGS.epi==='early'; }, yes:'END_A', no:'END_B' },
+  { label:'RESUME', t:'state', v:{ hr:124, spo2:92, sbp:88, dbp:52, resp:26, perf:0.45 }, nbpNow:true, clockAdd:210,
+    alarm:{ show:true, level:'red', text:'*** 血圧低下' } },
+  { t:'line', who:null, text:'数時間後、再び蕁麻疹と息苦しさが戻ってきた。二相性の反応だ。アドレナリンが入り、今度はICUでの観察になった。' },
+  { t:'jump', to:'END_B' },
+  { label:'DISCHARGE', t:'state', v:{ hr:126, spo2:91, sbp:86, dbp:50, resp:26, perf:0.45 }, nbpNow:true, clockAdd:300,
+    alarm:{ show:true, level:'red', text:'*** 血圧低下' } },
+  { t:'line', who:null, text:'帰宅した夜、再び息苦しさに襲われ、救急車で戻ってきた。二相性の反応だった。処置は間に合ったが、危ない橋を渡った。' },
+  { t:'jump', to:'END_B' },
+
+  { label:'END_A', t:'ending', id:'A', tag:'END ― 観察まで完了', title:'その夜は、何も起きなかった',
+    text:'<p>経過観察の入院で、二相性の反応に備えた。その夜、再発はなかった。</p>'
+       + '<p>翌朝、患者は元気に退院した。原因の薬剤名は、カードに書いて手渡してある。</p>'
+       + '<p>最初の5分で本命を入れたこと。そして、良くなったあとも油断しなかったこと。その両方が、この結末を作った。</p>' },
+  { label:'END_B', t:'ending', id:'B', tag:'END ― 集中治療', title:'二度目の波',
+    text:'<p>患者は助かった。けれど集中治療と、長い観察が必要になった。</p>'
+       + '<p>アナフィラキシーは「一度良くなって終わり」ではない。最初の対応の遅れと、その後の備えの薄さが、代償として残った。</p>' },
+  { label:'END_C', t:'ending', id:'C', tag:'END ― 蘇生のあと', title:'意識は、戻らなかった',
+    text:'<p>心拍は戻った。けれど、低酸素の時間が長すぎた。</p>'
+       + '<p>分岐点は、点滴を始めて5分の、あの場面にあった。蕁麻疹と息苦しさと血圧低下がそろった時点で、打つ手は決まっていた。</p>' }
+  ],
+  commentary: function(){
+    return '<h3>この症例の正体</h3>'
+    + '<p>アナフィラキシー。抗菌薬の投与開始直後に、皮膚症状（蕁麻疹）＋呼吸器症状（喘鳴・喉頭浮腫）＋循環症状（血圧低下）が同時に進行した、典型的な重症型。</p>'
+    + '<h3>決め手になった所見</h3>'
+    + '<ul>'
+    + '<li>薬剤投与の5分後という時間経過 ― 原因と結果の近さそのものが手がかり</li>'
+    + '<li>蕁麻疹・顔面の発赤・唇の腫れ ― 皮膚・粘膜症状</li>'
+    + '<li>喘鳴から吸気時の音（喉頭浮腫）へ ― 呼吸器症状が「下気道」から「上気道」に広がる危険な変化</li>'
+    + '<li>血圧84/50の低下 ― 循環症状が加われば、アナフィラキシーの診断基準を満たす</li>'
+    + '</ul>'
+    + '<h3>対応の原則</h3>'
+    + '<ul>'
+    + '<li>第一選択はアドレナリンの筋注（大腿外側広筋）。効果も安全性も、これに勝る薬はない。迷う時間が、そのまま悪化の時間になる</li>'
+    + '<li>抗ヒスタミン薬とステロイドは補助的な位置づけ。効くまでの時間も遅く、単独では気道と循環を守れない</li>'
+    + '<li>アドレナリンの静注ボーラスは、不整脈や血圧の乱高下を招く。心停止など限られた場面を除き、筋注が原則</li>'
+    + '<li>原因薬剤の投与は、まず止める。点滴が走り続ければ、反応も続く</li>'
+    + '<li>症状が引いたあとも、二相性反応（数時間後の再発）に備えた観察入院が要る</li>'
+    + '</ul>'
+    + '<h3>あなたの選択</h3>'
+    + '<p class="hist">' + FLAGS.history.map(function(h){ return '・' + h; }).join('<br>') + '</p>'
+    + '<h3>出典</h3>'
+    + '<p class="src">日本アレルギー学会『アナフィラキシーガイドライン2022』<br>'
+    + 'World Allergy Organization, Anaphylaxis Guidance 2020</p>';
+  }
+});
+</script>
+
+<script>
+/* =========================================================
+   エンジン（モニター描画＋ストーリー実行＋ケース管理）
+   ========================================================= */
+var FLAGS = { history:[] };
+function resetFlags(){ FLAGS = { delay:0, history:[] }; }
+
+/* ---------- 波形関数 ---------- */
+function gauss(t, mu, sig){ var d=(t-mu)/sig; return Math.exp(-d*d); }
+function vtBeat(t){
+  return -0.12*gauss(t,0.22,0.030) + 1.00*gauss(t,0.37,0.068)
+         - 0.34*gauss(t,0.51,0.052) - 0.30*gauss(t,0.75,0.088);
+}
+function sinusBeat(t){
+  return 0.13*gauss(t,0.16,0.028)
+         - 0.10*gauss(t,0.415,0.011) + 1.00*gauss(t,0.445,0.0135) - 0.24*gauss(t,0.478,0.015)
+         + 0.30*gauss(t,0.72,0.046);
+}
+function peakedTBeat(t){   /* 高K：テント状T波 */
+  return 0.09*gauss(t,0.15,0.026)
+         - 0.08*gauss(t,0.40,0.012) + 0.85*gauss(t,0.435,0.016) - 0.18*gauss(t,0.47,0.016)
+         + 0.88*gauss(t,0.70,0.030);
+}
+function wideKBeat(t){     /* 高K進行：P消失＋幅広いQRSとTの融合 */
+  return -0.12*gauss(t,0.16,0.05) + 0.90*gauss(t,0.42,0.092) + 0.48*gauss(t,0.74,0.115);
+}
+function sineFn(time){     /* 高K末期：正弦波様 */
+  return 0.85*Math.sin(2*Math.PI*0.8*time);
+}
+function plethBeat(t){
+  return 0.92*gauss(t,0.20,0.085) + 0.30*gauss(t,0.44,0.055)
+         + 0.60*Math.exp(-Math.max(0,t-0.20)*2.1) * (t>0.20?1:0);
+}
+function vfSample(time){
+  return 0.55*Math.sin(2*Math.PI*1.63*time)*Math.sin(2*Math.PI*0.41*time+1.3)
+       + 0.30*Math.sin(2*Math.PI*3.07*time+0.7)
+       + 0.16*Math.sin(2*Math.PI*5.3*time+2.1);
+}
+function flatSample(time){ return 0.03*Math.sin(2*Math.PI*0.3*time) + 0.012*Math.sin(2*Math.PI*1.7*time); }
+
+/* ---------- モニター状態 ---------- */
+var P = { rhythm:'SINUS', hr:72, spo2:98, sbp:120, dbp:78, resp:12, perf:0.9 };
+var D = { hr:72, spo2:98, resp:12 };
+var clockMin = 12*60;
+var CUR = null;   // 現在のケース
+
+function makeTrace(id, color, lw, midRatio, ampRatio){
+  var c = document.getElementById(id), ctx = c.getContext('2d');
+  ctx.scale(2,2);
+  var W = c.width/2, H = c.height/2;
+  return { ctx:ctx, W:W, H:H, color:color, lw:lw, mid:H*midRatio, amp:H*ampRatio, samples:[] };
+}
+var trECG = makeTrace('ecg','#2ee66b',2.0,0.56,0.36);
+var trPleth = makeTrace('pleth','#33c7e8',1.8,0.72,0.30);
+var trResp = makeTrace('resp','#f5c81e',1.7,0.55,0.34);
+
+function drawTrace(tr, sampleFn, tNow, dt){
+  var rate = 130;
+  var n = Math.max(1, Math.round(dt*rate));
+  for (var i=0;i<n;i++) tr.samples.push(sampleFn(tNow - (n-i)/rate));
+  var maxLen = tr.W + 40;
+  if (tr.samples.length > maxLen*3) tr.samples.splice(0, tr.samples.length - maxLen*3);
+  var ctx = tr.ctx, W = tr.W, H = tr.H;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(120,160,120,0.05)'; ctx.lineWidth = 1;
+  for (var gx=0; gx<W; gx+=13){ ctx.beginPath(); ctx.moveTo(gx+.5,0); ctx.lineTo(gx+.5,H); ctx.stroke(); }
+  for (var gy=0; gy<H; gy+=13){ ctx.beginPath(); ctx.moveTo(0,gy+.5); ctx.lineTo(W,gy+.5); ctx.stroke(); }
+  var total = tr.samples.length, gap = 14;
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  for (var x=0; x<W; x++){
+    var age = W - x;
+    if (age < gap) continue;
+    var idx = total - age;
+    if (idx < 1) continue;
+    var a = Math.max(0.10, 1 - age/(W*0.95));
+    ctx.strokeStyle = tr.color; ctx.globalAlpha = a*a*0.95 + 0.05;
+    ctx.lineWidth = tr.lw * (0.75 + 0.45*a);
+    ctx.beginPath();
+    ctx.moveTo(x-1, tr.mid - tr.samples[idx-1]*tr.amp);
+    ctx.lineTo(x,   tr.mid - tr.samples[idx]*tr.amp);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+var phase = 0, respPhase = 0, lastTs = null, numTimer = 0;
+var noise = { hr:0, spo2:0, resp:0 };
+function frame(ts){
+  if (lastTs === null) lastTs = ts;
+  var dt = Math.min(0.05, (ts - lastTs)/1000); lastTs = ts;
+  var tNow = ts/1000;
+  var hrEff = (P.hr === null) ? 0 : P.hr;
+  phase += dt * hrEff/60;
+  respPhase += dt * P.resp/60;
+  var ph = phase % 1, rph = respPhase % 1;
+
+  var ecgFn, plethFn;
+  if (P.rhythm === 'VT'){ ecgFn = function(){ return vtBeat(ph); }; }
+  else if (P.rhythm === 'SINUS'){ ecgFn = function(){ return sinusBeat(ph); }; }
+  else if (P.rhythm === 'PEAK'){ ecgFn = function(){ return peakedTBeat(ph); }; }
+  else if (P.rhythm === 'WIDEK'){ ecgFn = function(){ return wideKBeat(ph); }; }
+  else if (P.rhythm === 'SINE'){ ecgFn = function(tt){ return sineFn(tt); }; }
+  else if (P.rhythm === 'VF'){ ecgFn = function(tt){ return vfSample(tt); }; }
+  else { ecgFn = function(tt){ return flatSample(tt); }; }
+  if (P.perf <= 0.02 || P.rhythm === 'VF' || P.rhythm === 'FLAT'){ plethFn = function(tt){ return flatSample(tt)*0.7; }; }
+  else { var amp = P.perf; plethFn = function(){ return plethBeat(ph)*amp; }; }
+  var respFn = (P.resp <= 0) ? function(tt){ return flatSample(tt)*0.8; }
+                             : function(){ return Math.sin(rph*Math.PI*2 - Math.PI/2)*0.55; };
+
+  drawTrace(trECG, ecgFn, tNow, dt);
+  drawTrace(trPleth, plethFn, tNow, dt);
+  drawTrace(trResp, respFn, tNow, dt);
+
+  D.hr   += ((P.hr   === null ? D.hr   : P.hr)   - D.hr)   * Math.min(1, dt*2.2);
+  D.spo2 += ((P.spo2 === null ? D.spo2 : P.spo2) - D.spo2) * Math.min(1, dt*2.2);
+  D.resp += (P.resp - D.resp) * Math.min(1, dt*2.2);
+
+  numTimer += dt;
+  if (numTimer > 0.45){
+    numTimer = 0;
+    noise.hr = Math.round((Math.random()*4-2)); noise.spo2 = Math.round((Math.random()*2-1)); noise.resp = Math.round((Math.random()*2-1));
+    renderNumbers();
+  }
+  requestAnimationFrame(frame);
+}
+function fmtClock(){
+  var h = Math.floor(clockMin/60), m = clockMin % 60;
+  return h + ':' + ('0'+m).slice(-2);
+}
+function renderNumbers(){
+  var hrEl = document.getElementById('hrNum'), prEl = document.getElementById('prNum');
+  if (P.hr === null){ hrEl.textContent = '---'; prEl.textContent = '---'; }
+  else {
+    var hv = Math.max(0, Math.round(D.hr) + noise.hr);
+    hrEl.textContent = hv; prEl.textContent = hv;
+  }
+  var spEl = document.getElementById('spo2Num');
+  if (P.spo2 === null){ spEl.textContent = '---'; }
+  else { spEl.textContent = Math.min(100, Math.max(0, Math.round(D.spo2) + noise.spo2)); }
+  document.getElementById('respNum').textContent = Math.max(0, Math.round(D.resp) + noise.resp);
+  document.getElementById('perfBar').style.height = Math.round(P.perf*100) + '%';
+  document.getElementById('hrTile').classList.toggle('alarm', P.rhythm === 'VT' || P.rhythm === 'VF');
+  document.getElementById('spo2Tile').classList.toggle('alarm', P.spo2 !== null && P.spo2 < 90);
+}
+function renderNBP(){
+  document.getElementById('nbpNum').textContent = P.sbp + '/' + P.dbp;
+  document.getElementById('nbpMean').textContent = '(' + Math.round((P.sbp + 2*P.dbp)/3) + ')';
+}
+function renderClock(){
+  document.getElementById('clock').innerHTML = (CUR ? CUR.dateStr : '―') + '&nbsp; ' + fmtClock();
+}
+function setAlarm(a){
+  var bar = document.getElementById('alarmbar');
+  if (!a || !a.show){ bar.className = 'alarmbar'; bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  bar.className = 'alarmbar show ' + (a.level || 'red');
+  bar.innerHTML = a.text + '<span class="side">アラーム発生中</span>';
+}
+
+/* ---------- ストーリー実行 ---------- */
+var SCRIPT = [], LABELS = {}, pc = 0, mode = 'select';
+
+var dlgEl = document.getElementById('dialogue');
+var nameEl = document.getElementById('nameplate');
+var textEl = document.getElementById('dlgText');
+var nextEl = document.getElementById('nextMark');
+var choicesEl = document.getElementById('choices');
+var cardEl = document.getElementById('card');
+
+function applyState(st){
+  if (st.clockAdd) clockMin += st.clockAdd;
+  if (st.v){
+    ['rhythm','hr','spo2','sbp','dbp','resp','perf'].forEach(function(k){
+      if (st.v[k] !== undefined) P[k] = st.v[k];
+    });
+    if (st.v.sbp !== undefined || st.v.dbp !== undefined) renderNBP();
+  }
+  if (st.nbpNow){
+    renderNBP();
+    document.getElementById('nbpTime').textContent = fmtClock() + ' 測定';
+  }
+  if (st.nbpTime) document.getElementById('nbpTime').textContent = st.nbpTime;
+  if (st.alarm) setAlarm(st.alarm);
+  renderClock(); renderNumbers();
+}
+function showLine(st){
+  mode = 'line';
+  if (st.who){
+    nameEl.style.display = 'block';
+    nameEl.textContent = st.who;
+    nameEl.className = 'nameplate' + (st.who === '医師' ? ' doctor' : (st.who === '患者' ? ' patient' : ''));
+    textEl.className = '';
+  } else {
+    nameEl.style.display = 'none';
+    textEl.className = 'narr';
+  }
+  textEl.innerHTML = st.text.replace(/\n/g,'<br>');
+  nextEl.style.visibility = 'visible';
+}
+function showCard(st){
+  mode = 'card';
+  document.getElementById('cardTitle').textContent = st.kind;
+  document.getElementById('cardSub').textContent = st.sub || '';
+  document.getElementById('cardBody').innerHTML = st.html;
+  cardEl.classList.add('show');
+  nextEl.style.visibility = 'hidden';
+}
+function showChoices(st){
+  mode = 'choice';
+  choicesEl.innerHTML = '';
+  st.options.forEach(function(opt){
+    var d = document.createElement('div');
+    d.className = 'choice'; d.textContent = opt.label;
+    d.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      if (opt.fx) opt.fx();
+      FLAGS.history.push(opt.label);
+      choicesEl.classList.remove('show');
+      pc = LABELS[opt.go];
+      run();
+    });
+    choicesEl.appendChild(d);
+  });
+  choicesEl.classList.add('show');
+  nextEl.style.visibility = 'hidden';
+}
+function showEnding(st){
+  mode = 'ending';
+  document.getElementById('endTag').textContent = st.tag;
+  document.getElementById('endTitle').textContent = st.title;
+  document.getElementById('endText').innerHTML = st.text;
+  document.getElementById('ending').classList.add('show');
+}
+function run(){
+  while (pc < SCRIPT.length){
+    var st = SCRIPT[pc];
+    if (st.t === 'state'){ applyState(st); pc++; continue; }
+    if (st.t === 'jump'){ pc = LABELS[st.to]; continue; }
+    if (st.t === 'cond'){ pc = LABELS[st.fn() ? st.yes : st.no]; continue; }
+    if (st.t === 'line'){ showLine(st); pc++; return; }
+    if (st.t === 'card'){ showCard(st); pc++; return; }
+    if (st.t === 'choice'){ showChoices(st); pc++; return; }
+    if (st.t === 'ending'){ showEnding(st); pc++; return; }
+    pc++;
+  }
+}
+dlgEl.addEventListener('click', function(){
+  if (mode === 'line') run();
+});
+document.getElementById('cardBtn').addEventListener('click', function(ev){
+  ev.stopPropagation();
+  cardEl.classList.remove('show');
+  if (mode === 'card') run();
+});
+
+/* ---------- ケース管理 ---------- */
+var curIdx = -1;
+function loadCase(idx){
+  curIdx = idx;
+  CUR = CASES[idx];
+  SCRIPT = CUR.script;
+  LABELS = {};
+  SCRIPT.forEach(function(s,i){ if (s.label) LABELS[s.label] = i; });
+  resetFlags();
+  clockMin = CUR.clockStart;
+  P = { rhythm:'SINUS', hr:72, spo2:98, sbp:120, dbp:78, resp:12, perf:0.9 };
+  for (var i=0;i<SCRIPT.length;i++){
+    if (SCRIPT[i].t === 'state' && SCRIPT[i].v){
+      var v = SCRIPT[i].v;
+      ['rhythm','hr','spo2','sbp','dbp','resp','perf'].forEach(function(k){ if (v[k] !== undefined) P[k] = v[k]; });
+      break;
+    }
+  }
+  D = { hr:(P.hr===null?0:P.hr), spo2:(P.spo2===null?0:P.spo2), resp:P.resp };
+  document.getElementById('bedLabel').textContent = CUR.bed;
+  document.getElementById('catLabel').textContent = CUR.cat;
+  document.title = 'CASE ' + CUR.no + ' ― ' + CUR.selTitle;
+  document.getElementById('selectScreen').classList.remove('show');
+  document.getElementById('ending').classList.remove('show');
+  document.getElementById('commentary').classList.remove('show');
+  cardEl.classList.remove('show');
+  choicesEl.classList.remove('show');
+  setAlarm(null);
+  document.getElementById('nbpTime').textContent = '―';
+  renderNBP(); renderClock(); renderNumbers();
+  pc = 0;
+  run();
+}
+function goSelect(){
+  mode = 'select';
+  document.getElementById('ending').classList.remove('show');
+  document.getElementById('commentary').classList.remove('show');
+  cardEl.classList.remove('show');
+  choicesEl.classList.remove('show');
+  document.getElementById('selectScreen').classList.add('show');
+  document.title = '救急アセスメント ― 5つの症例';
+}
+function buildCaseList(){
+  var wrap = document.getElementById('caseList');
+  wrap.innerHTML = '';
+  CASES.forEach(function(c, i){
+    var b = document.createElement('button');
+    b.className = 'caseitem';
+    b.innerHTML = '<span class="cno">CASE<b>' + c.no + '</b></span>'
+      + '<span class="cmain"><span class="ctitle">' + c.selTitle + '</span>'
+      + '<span class="cdesc" style="display:block;">' + c.selDesc + '</span></span>'
+      + '<span class="carrow">›</span>';
+    b.addEventListener('click', function(){ loadCase(i); });
+    wrap.appendChild(b);
+  });
+}
+document.getElementById('toCommentary').addEventListener('click', function(){
+  document.getElementById('comTitle').textContent = CUR.comTitle;
+  document.getElementById('comSub').textContent = CUR.comSub;
+  document.getElementById('commentaryBody').innerHTML = CUR.commentary();
+  document.getElementById('commentary').classList.add('show');
+  mode = 'panel';
+});
+document.getElementById('toSelect1').addEventListener('click', goSelect);
+document.getElementById('toSelect2').addEventListener('click', goSelect);
+document.getElementById('retryCase').addEventListener('click', function(){ loadCase(curIdx); });
+
+/* ---------- 起動 ---------- */
+buildCaseList();
+renderNBP(); renderClock(); renderNumbers();
+requestAnimationFrame(frame);
+goSelect();
+</script>
+</body>
+</html>

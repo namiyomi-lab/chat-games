@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>詐欺回避ゲーム（製品版）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box;}
+html,body { height:100%;}
+body {
+font-family: "Noto Sans CJK JP", -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+background:#111; color:#e7e9ea;
+display:flex; align-items:center; justify-content:center;
+}
+.phone {
+position:relative; width:min(390px,100vw); height:min(844px,100dvh);
+background:#000; overflow:hidden; display:flex; flex-direction:column;
+box-shadow:0 0 40px rgba(0,0,0,.6);
+}
+/* ===== Header ===== */
+.header {
+display:flex; align-items:center; gap:14px;
+padding:12px 16px 10px;
+background:rgba(0,0,0,.9);
+border-bottom:1px solid #2f3336;
+flex:none; z-index:2;
+}
+.back { flex:none; width:22px; height:22px; display:flex; align-items:center; cursor:pointer;}
+.back svg { width:20px; height:20px; fill:#e7e9ea;}
+.avatar {
+flex:none; width:40px; height:40px; border-radius:50%;
+background:linear-gradient(135deg,#4a6b8a,#2c4258);
+display:flex; align-items:center; justify-content:center;
+font-size:17px; font-weight:700; color:#dbe7f3;
+}
+.who { flex:1; min-width:0; line-height:1.25;}
+.who .name { font-size:16.5px; font-weight:700; display:flex; align-items:center; gap:5px;}
+.who .handle { font-size:13.5px; color:#71767b;}
+.info { flex:none; width:22px; height:22px;}
+.info svg { width:21px; height:21px; fill:#e7e9ea;}
+/* ===== Chat ===== */
+.chat { flex:1; padding:14px 14px 10px; display:flex; flex-direction:column; overflow-y:auto; scrollbar-width:none;}
+.chat::-webkit-scrollbar { display:none;}
+.notice {
+align-self:center; text-align:center;
+color:#71767b; font-size:12.5px; line-height:1.5;
+background:#16181c; border-radius:12px;
+padding:9px 14px; margin:2px 20px 14px;
+}
+.notice b { color:#e7e9ea; font-weight:700;}
+.datechip { align-self:center; color:#71767b; font-size:12.5px; margin-bottom:12px;}
+.row { display:flex; margin-bottom:3px;}
+.row.me { justify-content:flex-end;}
+.bubble {
+max-width:78%; padding:9px 13px; font-size:15.5px; line-height:1.45;
+border-radius:20px; word-break:break-word;
+}
+.them .bubble { background:#2f3336; color:#e7e9ea; border-bottom-left-radius:4px; }
+.me .bubble { background:#1d9bf0; color:#fff; border-bottom-right-radius:4px; }
+.time { color:#71767b; font-size:12px; margin:3px 4px 10px;}
+.row.me +.time { text-align:right;}
+.seen { color:#71767b; font-size:12px; text-align:right; margin:-6px 4px 8px;}
+.note {
+align-self:center; text-align:left;
+color:#c7ccd1; font-size:13px; line-height:1.55;
+background:#16181c; border:1px solid #2f3336; border-radius:12px;
+padding:10px 14px; margin:6px 8px 12px; max-width:94%;
+}
+.note b { color:#fff;}
+.card {
+align-self:flex-start; max-width:84%;
+background:#16181c; border:1px solid #3a3f44; border-radius:12px;
+padding:12px 14px; margin:2px 0 4px; font-size:14px; line-height:1.7;
+}
+.card .chead { font-size:11.5px; color:#71767b; letter-spacing:.06em; margin-bottom:5px;}
+.card .cname { font-weight:700; font-size:15px;}
+.card .curl { color:#1d9bf0; font-size:13px; word-break:break-all;}
+.card.atm { background:#0d2018; border-color:#1d4d33; font-family:"Courier New",monospace;}
+.card.atm .chead { color:#5f9d7a;}
+.card.site { background:#101418;}
+.typing {
+display:inline-flex; gap:4px; background:#2f3336; border-radius:20px; border-bottom-left-radius:4px;
+padding:12px 14px; margin-top:2px;
+}
+.typing span { width:7px; height:7px; border-radius:50%; background:#8b8f94; display:block; animation:tb 1.1s infinite;}
+.typing span:nth-child(2){ animation-delay:.18s;}.typing span:nth-child(3){ animation-delay:.36s;}
+@keyframes tb { 0%,60%,100%{ transform:translateY(0); opacity:.5;} 30%{ transform:translateY(-4px); opacity:1;}}
+.fadein { animation:fi.25s ease-out;}
+@keyframes fi { from{ opacity:0; transform:translateY(4px);} to{ opacity:1; transform:none;}}
+/* ===== Choices ===== */
+.choices { padding:10px 14px 6px; border-top:1px solid #2f3336; background:#000; flex:none;}
+.choices:empty { display:none;}
+.choices .label { font-size:12px; color:#71767b; letter-spacing:.08em; margin:0 2px 8px;}
+.choice {
+display:block; width:100%; text-align:left; cursor:pointer;
+background:#0f1419; color:#e7e9ea;
+border:1px solid #536471; border-radius:14px;
+padding:12px 14px; font-size:14.5px; line-height:1.4;
+margin-bottom:8px; font-family:inherit;
+}
+.choice:active { background:#1c2938;}
+.choice:disabled { opacity:.45;}
+.choice .num {
+display:inline-flex; align-items:center; justify-content:center;
+width:20px; height:20px; border-radius:50%;
+background:#1d9bf0; color:#fff; font-size:12px; font-weight:700;
+margin-right:9px; vertical-align:2px;
+}
+/* ===== Input bar ===== */
+.inputbar { display:flex; align-items:center; gap:10px; padding:8px 12px 16px; background:#000; flex:none;}
+.inputbar .field {
+flex:1; border:1px solid #333639; border-radius:22px;
+color:#71767b; font-size:15px; padding:10px 16px;
+}
+.inputbar .icons { display:flex; gap:14px; align-items:center;}
+.inputbar svg { width:21px; height:21px; fill:#1d9bf0; display:block;}
+/* ===== Overlay screens ===== */
+.screen {
+position:absolute; inset:0; z-index:10;
+background:#000; display:none; flex-direction:column;
+padding:34px 26px 28px; overflow-y:auto; scrollbar-width:none;
+}
+.screen::-webkit-scrollbar { display:none;}
+.screen.show { display:flex;}
+.screen .kicker { font-size:12px; color:#71767b; letter-spacing:.14em; margin-bottom:14px;}
+.screen h1 { font-size:27px; line-height:1.35; font-weight:800; margin-bottom:14px;}
+.screen h2 { font-size:19px; line-height:1.4; font-weight:800; margin-bottom:12px;}
+.screen p { font-size:15px; line-height:1.75; color:#d6d9db; margin-bottom:14px;}
+.screen .small { font-size:12.5px; color:#71767b; line-height:1.6;}
+.bigbtn {
+display:block; width:100%; cursor:pointer; border:none;
+background:#1d9bf0; color:#fff; font-family:inherit;
+font-size:16px; font-weight:700; border-radius:999px;
+padding:14px 18px; margin-top:10px;
+}
+.ghostbtn {
+display:block; width:100%; cursor:pointer;
+background:transparent; color:#e7e9ea; font-family:inherit;
+font-size:15px; font-weight:700; border-radius:999px;
+padding:13px 18px; margin-top:10px; border:1px solid #536471;
+}
+.resulticon { font-size:52px; line-height:1; margin:8px 0 16px;}
+.resultline {
+font-size:17px; font-weight:800; border-radius:12px;
+padding:12px 16px; margin-bottom:16px; text-align:center;
+}
+.safe .resultline { background:#0d2b1a; color:#4ade80;}
+.grey .resultline { background:#2b230d; color:#facc15;}
+.bad .resultline { background:#2b0d0d; color:#f87171;}
+.flaglist { list-style:none; margin-bottom:18px;}
+.flaglist li {
+display:flex; gap:11px; font-size:14.5px; line-height:1.6; color:#e7e9ea;
+padding:11px 0; border-bottom:1px solid #2f3336;
+}
+.flaglist .fnum {
+flex:none; width:22px; height:22px; border-radius:50%;
+background:#b4232a; color:#fff; font-size:12.5px; font-weight:700;
+display:flex; align-items:center; justify-content:center; margin-top:2px;
+}
+.remind {
+background:#16181c; border:1px solid #2f3336; border-radius:12px;
+padding:14px 16px; margin-bottom:18px;
+}
+.remind .rhead { font-size:13px; font-weight:700; color:#fff; margin-bottom:8px;}
+.remind li { font-size:13.5px; line-height:1.6; color:#d6d9db; margin-left:18px; margin-bottom:4px;}
+.banner {
+border-radius:12px; padding:12px 16px; margin-bottom:18px;
+font-size:15px; font-weight:800; text-align:center;
+}
+.banner.safe { background:#0d2b1a; color:#4ade80;}
+.banner.grey { background:#2b230d; color:#facc15;}
+.banner.bad { background:#2b0d0d; color:#f87171;}
+/* ===== Case select ===== */
+.casecard {
+display:block; width:100%; text-align:left; cursor:pointer;
+background:#0f1419; color:#e7e9ea; font-family:inherit;
+border:1px solid #2f3336; border-radius:16px;
+padding:16px 18px; margin-bottom:12px;
+}
+.casecard:active { background:#1c2938;}
+.casecard .cno { font-size:11.5px; color:#1d9bf0; font-weight:700; letter-spacing:.1em; margin-bottom:5px;}
+.casecard .ctitle { font-size:18px; font-weight:800; margin-bottom:5px;}
+.casecard .cdesc { font-size:13px; line-height:1.55; color:#9aa0a3;}
+.casecard .cdone { float:right; color:#4ade80; font-size:14px; font-weight:700;}
+.helpbox {
+background:#16181c; border:1px solid #2f3336; border-radius:12px;
+padding:14px 16px; margin:6px 0 18px;
+}
+.helpbox .rhead { font-size:13px; font-weight:700; color:#fff; margin-bottom:8px;}
+.helpbox p { font-size:13.5px; line-height:1.65; color:#d6d9db; margin-bottom:6px;}
+.helpbox b { color:#fff;}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+<div class="header">
+<div class="back" id="btnBack"><svg viewBox="0 0 24 24"><path d="M7.4 12l5.9 5.9-1.4 1.4L4.6 12l7.3-7.3 1.4 1.4z"/><path d="M20 11H6.8v2H20z"/></svg></div>
+<div class="avatar" id="hdrAvatar">？</div>
+<div class="who">
+<div class="name" id="hdrName">―</div>
+<div class="handle" id="hdrHandle">―</div>
+</div>
+<div class="info"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.1 15.5h-2.2V10h2.2v7.5zM12 8.4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></div>
+</div>
+
+<div class="chat" id="chat"></div>
+
+<div class="choices" id="choices"></div>
+
+<div class="inputbar">
+<div class="icons">
+<svg viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 0-5 5v4a5 5 0 0 0 10 0V8a5 5 0 0 0-5-5zm3 9a3 3 0 0 1-6 0V8a3 3 0 0 1 6 0v4zM11 18.9V21h2v-2.1c3.5-.5 6-3.4 6-7h-2a5 5 0 0 1-10 0H5c0 3.6 2.5 6.5 6 7z"/></svg>
+</div>
+<div class="field"><span>メッセージを送信</span></div>
+<div class="icons">
+<svg viewBox="0 0 24 24"><path d="M9.5 3h5L16 5h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3L9.5 3zM12 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
+</div>
+</div>
+
+<!-- ===== Title / case select ===== -->
+<div class="screen show" id="screenTitle">
+<div class="kicker">詐欺回避ゲーム</div>
+<h1>その連絡、<br>本物ですか？</h1>
+<p>スマホに届く「怪しい連絡」を、メッセージのやり取りで体験するゲームです。返信は選択肢から選ぶだけ。あなたの判断で、結末が変わります。</p>
+<p>各ケースの終わりには「怪しかった点」の解説つき。実際に同じ連絡が来たときの見分け方が身につきます。</p>
+<div id="caseList"></div>
+<div class="helpbox">
+<div class="rhead">現実に困ったら、ここへ相談</div>
+<p>警察相談専用電話 <b>#9110</b></p>
+<p>消費者ホットライン <b>188</b>（いやや）― 最寄りの消費生活センターにつながります</p>
+<p>お金を送ってしまったら、すぐに取引銀行へ連絡してください</p>
+</div>
+<p class="small">※ 本作は防犯教育を目的としたフィクションです。手口は警察庁・国民生活センターなどが注意喚起として公開している典型パターンを題材にしています。実在の企業・銀行・団体名は使用していません。</p>
+</div>
+
+<!-- ===== Case start ===== -->
+<div class="screen" id="screenCaseStart">
+<div class="kicker" id="csKicker"></div>
+<h1 id="csTitle"></h1>
+<div id="csParas"></div>
+<div style="flex:1"></div>
+<button class="bigbtn" id="btnCaseStart">はじめる</button>
+<button class="ghostbtn" id="btnCaseBack">ケース選択に戻る</button>
+</div>
+
+<!-- ===== Ending screen ===== -->
+<div class="screen" id="screenEnd">
+<div class="kicker" id="endKicker"></div>
+<div class="resulticon" id="endIcon"></div>
+<h1 id="endTitle"></h1>
+<div class="resultline" id="endResult"></div>
+<p id="endBody"></p>
+<div style="flex:1"></div>
+<button class="bigbtn" id="btnDebrief">怪しかった点を見る</button>
+</div>
+
+<!-- ===== Debrief screen ===== -->
+<div class="screen" id="screenDebrief">
+<div class="kicker" id="debKicker"></div>
+<div class="banner" id="debBanner"></div>
+<h2 id="debHead"></h2>
+<ul class="flaglist" id="debFlags"></ul>
+<div class="remind">
+<div class="rhead">実際に同じ連絡が来たら</div>
+<ul id="debRemind"></ul>
+</div>
+<button class="bigbtn" id="btnNextCase">次のケースへ</button>
+<button class="ghostbtn" id="btnReplay">このケースをもう一度</button>
+<button class="ghostbtn" id="btnToCases">ケース選択に戻る</button>
+</div>
+
+</div>
+
+<script>
+const FAST = new URLSearchParams(location.search).has('fast');
+const T_TYPE = FAST? 250: 800;
+const T_GAP = FAST? 120: 450;
+const T_READ = FAST? 150: 600;
+
+const chat = document.getElementById('chat');
+const choicesEl = document.getElementById('choices');
+
+let clockMin = 21 * 60;
+function tick(step) { clockMin += (step === undefined? 1: step);}
+function clockStr() {
+const h = Math.floor(clockMin / 60), m = clockMin % 60;
+return h + ':' + String(m).padStart(2, '0');
+}
+function wait(ms) { return new Promise(r => setTimeout(r, ms));}
+function scrollDown() { chat.scrollTop = chat.scrollHeight;}
+function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild;}
+
+async function showTyping() {
+const row = el('<div class="row them fadein"><div class="typing"><span></span><span></span><span></span></div></div>');
+chat.appendChild(row); scrollDown();
+await wait(T_TYPE);
+row.remove();
+}
+function addTime() {
+const t = el('<div class="time">' + clockStr() + '</div>');
+chat.appendChild(t); scrollDown();
+}
+async function themMsg(text) {
+await showTyping();
+const row = el('<div class="row them fadein"><div class="bubble"></div></div>');
+row.querySelector('.bubble').textContent = text;
+chat.appendChild(row); tick(); addTime();
+await wait(T_GAP);
+}
+async function meMsg(text) {
+const row = el('<div class="row me fadein"><div class="bubble"></div></div>');
+row.querySelector('.bubble').textContent = text;
+chat.appendChild(row); tick(); addTime();
+const seen = el('<div class="seen">既読</div>');
+chat.appendChild(seen); scrollDown();
+await wait(T_READ);
+}
+async function noteMsg(html) {
+const n = el('<div class="note fadein"></div>');
+n.innerHTML = html;
+chat.appendChild(n); scrollDown();
+await wait(T_GAP);
+}
+async function cardMsg(html, cls) {
+await showTyping();
+const c = el('<div class="card fadein' + (cls? ' ' + cls: '') + '"></div>');
+c.innerHTML = html;
+chat.appendChild(c); tick(); addTime();
+await wait(T_GAP);
+}
+
+async function playSteps(steps) {
+for (const s of steps || []) {
+if (s.t === 'them') await themMsg(s.text);
+else if (s.t === 'note') await noteMsg(s.text);
+else if (s.t === 'card') await cardMsg(s.html, s.cls);
+}
+}
+
+const CARD_BANK_JP1 = '<div class="chead">送られてきた振込先</div>スター銀行　渋谷支店<br>普通預金　4829103<br><span class="cname">名義：サトウ ケンジ</span>';
+
+const CASES = [
+/* ================= ケース1: 子ども装い「新しい番号」 ================= */
+{
+tab: 'ケース1',
+title: '「新しい番号」',
+titleLines: 'ケース1<br>「新しい番号」',
+desc: '夜、知らないアカウントからDMが届きました。名乗っているのは、息子の翔太。',
+header: { avatar:'翔', name:'翔太', handle:'@shota_new2026' },
+prechat: '<div class="notice">このアカウントは <b>2026年12月</b> に作成されました</div><div class="datechip">今日</div>',
+startClock: 21 * 60 + 2,
+startParas: [
+'夜、知らないアカウントからDMが届きました。<br>名乗っているのは、息子の翔太。',
+'返信は選択肢から選ぶだけ。<br>あなたの判断で、結末が変わります。'
+],
+nodes: {
+intro: {
+steps: [
+{ t:'them', text:'お母さん、久しぶり。翔太だよ'},
+{ t:'them', text:'携帯を水没させて壊しちゃって、今は友達のスマホを借りて送ってる'},
+{ t:'them', text:'新しいアカウントを作ったから、こっちを登録して。前のはもう使えないから消していいよ'},
+],
+choices: [
+{ label:'「そっか、びっくりした。大変だったね、登録しとくね」', next:'n2'},
+{ label:'「え、本当？ いつもの方にも一応送ってみるね、念のため」',
+steps: [
+{ t:'note', text:'前のアドレスに「本当に携帯が壊れたの？」と送ってみた。'},
+{ t:'note', text:'翔太（前のアカウント）から返信：<b>「え、壊れてないよ？ 今も普通に使えてる。何それ」</b>'},
+],
+ending:'safe'},
+{ label:'「翔太？ 念のため聞くけど、おばあちゃんちの犬の名前、覚えてる？」',
+steps: [
+{ t:'them', text:'え……今それどころじゃないって！ 急ぎの話があるの'},
+],
+next:'n2'},
+]
+},
+n2: {
+steps: [
+{ t:'them', text:'実はお願いがあって'},
+{ t:'them', text:'会社の支払いで、今日中に立て替えなきゃいけないお金があるんだ'},
+{ t:'them', text:'新しい端末だと銀行アプリにログインできなくて、自分じゃ払えないの'},
+{ t:'them', text:'代わりに振り込んでくれない？ 明日にはすぐ返すから'},
+],
+choices: [
+{ label:'「そっか、困ってるんだね。いくらくらい必要なの？」', next:'n3'},
+{ label:'「声だけ聞けたら安心なんだけど、一回電話できないかな？」',
+steps: [
+{ t:'them', text:'今は会議中なんだ。声は出せない'},
+{ t:'them', text:'お願い、チャットで済ませて'},
+],
+next:'n3'},
+{ label:'「お父さんにも聞いてみようかな。心配かけたくないけど、一応ね」',
+steps: [
+{ t:'note', text:'家族に「翔太からお金の相談が来た」と伝えた。'},
+{ t:'note', text:'家族：<b>「まず前の番号に電話して確認しなよ。それからでも遅くない」</b>'},
+],
+next:'n4s'},
+]
+},
+n3: {
+steps: [
+{ t:'them', text:'48万円。振込先はここ'},
+{ t:'card', html: CARD_BANK_JP1 },
+{ t:'them', text:'今日の15時までにお願い。あと、このことは誰にも言わないで。会社の人に知られたらまずいから'},
+{ t:'them', text:'あと15分しかないんだ。本当に頼む'},
+{ t:'them', text:'上司が隣でずっと待ってて、すごく急かされてる'},
+],
+choices: [
+{ label:'「分かった、間に合うように今から手続きするね。慌てないで」',
+steps: [
+{ t:'note', text:'銀行で <b>48万円</b> を振り込んだ。'},
+{ t:'them', text:'ありがとう！ 本当に助かった'},
+{ t:'them', text:'実はもう一つあって……あと32万円必要なんだ。お願いできない？'},
+],
+next:'n5'},
+{ label:'「あれ、名義が翔太じゃないみたいだけど、これで合ってるの？」',
+steps: [
+{ t:'them', text:'それは会社の取引先の人の口座だよ。間違いないから、早くして'},
+],
+next:'n4'},
+{ label:'「ごめんね、念のため前の番号に一回かけてみる。すぐ終わるから待ってて」',
+steps: [
+{ t:'them', text:'え、ちょ、待って'},
+{ t:'note', text:'元の番号に電話した。本物の翔太が出た。'},
+{ t:'note', text:'翔太：<b>「携帯、壊れてないよ？」</b>'},
+],
+ending:'safe'},
+]
+},
+n4: {
+steps: [
+{ t:'them', text:'まだ振り込んでない？'},
+{ t:'them', text:'上司にすごく怒られてる。今日中に払えないと大変なことになる'},
+{ t:'them', text:'振り込めたらスクショを送って'},
+{ t:'them', text:'お願い、見たら返事だけでもして'},
+{ t:'them', text:'今手続き中なの、15分以内じゃないと間に合わないって言われてる'},
+],
+choices: [
+{ label:'「ごめんごめん、今すぐやるね。上司の人に待ってもらって」',
+steps: [ { t:'note', text:'慌てて <b>48万円</b> を振り込んだ。'}],
+ending:'bad'},
+{ label:'「全額はちょっと怖いから、まず5万円だけ先に送るね」',
+steps: [
+{ t:'note', text:'<b>5万円</b> を振り込んだ。'},
+{ t:'them', text:'ありがとう。でも全然足りない。残りも今日中にお願い'},
+],
+ending:'greyPartial'},
+{ label:'「変なこと言ったらごめん、一回相談窓口に聞いてからでもいい？」',
+steps: [
+{ t:'note', text:'#9110 に相談した。<b>「それは詐欺の典型的な手口です」</b>と教えてもらえた。'},
+],
+ending:'safe'},
+]
+},
+n4s: {
+steps: [
+{ t:'them', text:'口座の情報、送るね'},
+{ t:'card', html: CARD_BANK_JP1 },
+{ t:'them', text:'15時までにお願い。急いで'},
+{ t:'them', text:'ごめん、こっちはもう限界なんだ'},
+{ t:'them', text:'15分過ぎたら手続きできなくなるって言われてる'},
+],
+choices: [
+{ label:'「ごめん、送る前に前の番号に一回だけかけてみるね」',
+steps: [
+{ t:'note', text:'前の番号に電話した。本物の翔太が出た。'},
+{ t:'note', text:'翔太：<b>「携帯、壊れてないよ？」</b>'},
+],
+ending:'safe'},
+{ label:'「心配だし、困ってるならやっぱり今送るね」',
+steps: [ { t:'note', text:'<b>48万円</b> を振り込んだ。'}],
+ending:'bad'},
+{ label:'「全額は怖いから、まず5万円だけ送って様子見るね」',
+steps: [
+{ t:'note', text:'<b>5万円</b> を振り込んだ。'},
+{ t:'them', text:'ありがとう。でも全然足りない。残りも今日中にお願い'},
+],
+ending:'greyPartial'},
+]
+},
+n5: {
+steps: [],
+choices: [
+{ label:'「そっか、そこまで困ってるなら仕方ないね。送るよ」',
+steps: [
+{ t:'note', text:'追加で <b>32万円</b> を振り込んだ。'},
+{ t:'them', text:'ありがとう！'},
+{ t:'note', text:'その後、相手から連絡は来なくなった。'},
+],
+ending:'badSevere'},
+{ label:'「待って、それはさすがに心配。いつもの番号にかけてみるね」',
+steps: [
+{ t:'note', text:'元の番号に電話した。本物の翔太が出た。'},
+{ t:'note', text:'翔太：<b>「携帯は壊れてないし、そんなお願いもしてないよ」</b>'},
+],
+ending:'greyFirst'},
+]
+}
+},
+endings: {
+safe: {
+cls:'safe', icon:'🛡️', title:'回避できました',
+result:'あなたのお金：無事でした',
+body:'相手は翔太のふりをした別人でした。前の連絡先で確認したことで、送金せずに済みました。相手をブロックし、通報も済ませました。'
+},
+greyPartial: {
+cls:'grey', icon:'⚠️', title:'一部、送ってしまいました',
+result:'被害額：5万円',
+body:'「少額なら大丈夫」という判断が、いちばん危ないところでした。残りの要求に応じなかったことで、それ以上の被害は防げました。すぐに銀行と警察（#9110）へ連絡しましょう。'
+},
+greyFirst: {
+cls:'grey', icon:'⚠️', title:'1回分は送ってしまいました',
+result:'被害額：48万円',
+body:'追加の要求でおかしいと気づき、確認できたのは良かったところです。すぐに銀行へ連絡し、振り込みを取り消せないか相談しましょう。警察（#9110）への相談も忘れずに。'
+},
+bad: {
+cls:'bad', icon:'💸', title:'被害に遭ってしまいました',
+result:'被害額：48万円',
+body:'相手は翔太のふりでした。送金のあと、連絡は途絶えました。実際に被害に遭ったら、すぐに銀行と警察へ連絡してください。'
+},
+badSevere: {
+cls:'bad', icon:'💸', title:'被害に遭ってしまいました',
+result:'被害額：合計80万円',
+body:'相手は翔太のふりでした。1回送ると、必ず追加の要求が来ます。実際に被害に遭ったら、すぐに銀行と警察へ連絡してください。'
+}
+},
+debrief: {
+head: '怪しかった点は、この5つ',
+flags: [
+'知らないアカウントから「番号が変わった」。まず<b>前の連絡先で確認</b>するのが鉄則です。',
+'本人確認の質問をはぐらかし、<b>通話を避ける</b>。声を出せない理由を並べます。',
+'「今日中」「誰にも言わないで」と<b>急がせて、相談させない</b>。',
+'送金先の<b>名義が本人と違う</b>。「会社の人の口座」という説明は典型です。',
+'送った直後に<b>追加の要求</b>が来る。1回送ると必ず次が来ます。'
+],
+remind: [
+'「新しい番号」と言われたら、前の番号に電話して確認する',
+'家族で緊急時用の「合い言葉」を決めておく',
+'困ったら警察相談専用電話 <b>#9110</b>、消費者ホットライン <b>188</b> へ'
+]
+}
+},
+/* ================= ケース2: 還付金詐欺「医療費が戻ります」 ================= */
+{
+tab: 'ケース2',
+title: '「医療費が戻ります」',
+titleLines: 'ケース2<br>「医療費が戻ります」',
+desc: '「市役所 保険課」を名乗るアカウントから、還付金の案内が届きました。期限は今日まで。',
+header: { avatar:'市', name:'市役所 保険課', handle:'@kokuho_madoguchi'},
+prechat: '<div class="notice">このアカウントは <b>2026年11月</b> に作成されました</div><div class="datechip">今日</div>',
+startClock: 10 * 60 + 14,
+startParas: [
+'午前中、「市役所 保険課」を名乗るアカウントからメッセージが届きました。',
+'医療費の還付金があるというのですが……。'
+],
+flagExtra: {
+info: 'なお、口座番号を教えてしまった場合は、念のため取引銀行へ連絡し、不審な入出金がないか確認してもらってください。'
+},
+nodes: {
+intro: {
+steps: [
+{ t:'them', text:'市役所保険課の佐々木と申します'},
+{ t:'them', text:'過去にお支払いいただいた医療費に払い過ぎがあり、還付金 23,400円 がございます'},
+{ t:'them', text:'通知書をお送りしましたが、まだお手続きがお済みでないようです'},
+{ t:'them', text:'本日17時が期限となっております。こちらでご案内しますので、ご対応をお願いいたします'},
+],
+choices: [
+{ label:'「ありがとうございます。どう手続きすればいいですか？」', next:'n2'},
+{ label:'「念のため、市役所の番号を自分で調べて、かけ直しますね」',
+steps: [
+{ t:'note', text:'市役所の代表番号を自分で調べて電話した。'},
+{ t:'note', text:'市役所：<b>「そのようなご連絡はしていません。還付金のご案内は、書類でのみ行っています」</b>'},
+],
+ending:'safe'},
+{ label:'「書類、届いてない気がするんです。家の中を探してみますね」',
+steps: [
+{ t:'note', text:'郵便物の束をひと通り探したが、還付金の通知書は見当たらなかった。'},
+],
+next:'n2'},
+]
+},
+n2: {
+steps: [
+{ t:'them', text:'ご対応ありがとうございます'},
+{ t:'them', text:'還付のお手続きには、受け取り口座の確認が必要です。お使いの銀行名と口座番号を教えていただけますか'},
+{ t:'them', text:'あわせて、銀行の担当者からも確認のご連絡をさせます'},
+],
+choices: [
+{ label:'「分かりました。銀行はスター銀行で、口座番号は4829103です」',
+setFlag:'info',
+steps: [
+{ t:'them', text:'ありがとうございます。確認が取れました'},
+],
+next:'n3'},
+{ label:'「受け取るだけなのに、口座番号まで要るんですか？」',
+steps: [
+{ t:'them', text:'入金先の確認のためです。通常のお手続きですので、ご安心ください'},
+],
+next:'n3'},
+{ label:'「家族にも一回聞いてからにします。心配かけたくないけど、念のため」',
+steps: [
+{ t:'note', text:'家族に「市役所から還付金の連絡が来た」と伝えた。'},
+{ t:'note', text:'家族：<b>「ATMで還付金を受け取ることはできないって、テレビでやってたよ。一回、市役所に直接聞いてみたら？」</b>'},
+],
+next:'n4s'},
+]
+},
+n3: {
+steps: [
+{ t:'them', text:'それでは、お近くのATMへお越しください'},
+{ t:'them', text:'携帯電話をお持ちいただければ、操作の手順をこちらからご案内します'},
+{ t:'them', text:'17時を過ぎますと、還付は無効になってしまいます'},
+],
+choices: [
+{ label:'「分かりました、今から行きますね」', next:'n4'},
+{ label:'「ATMでお金が戻ってくるんですか？ なんだか変な気がして」',
+steps: [
+{ t:'them', text:'簡単な操作で、入金がその場で反映されます。皆さま、そうされておりますので'},
+],
+next:'n4'},
+{ label:'「すみません、一回切りますね。消費生活センターに聞いてみます」',
+steps: [
+{ t:'note', text:'消費者ホットライン（188）に相談した。'},
+{ t:'note', text:'相談員：<b>「ATMで還付金を受け取ることは、絶対にありません。それは詐欺です」</b>'},
+],
+ending:'safe'},
+]
+},
+n4: {
+steps: [
+{ t:'note', text:'ATMの前に着いた。電話をつないだまま、相手の声が聞こえている。'},
+{ t:'card', cls:'atm', html:'<div class="chead">ATMの画面</div>残高照会　お引き出し　お預け入れ<br><b>お振り込み</b>　← これを押すよう言われている'},
+{ t:'them', text:'ATMの前にいらっしゃいますね。まず「お振り込み」を押してください'},
+{ t:'them', text:'画面に出る案内どおりに進めば、還付が完了します'},
+],
+choices: [
+{ label:'「はい、押しました。次はどうすればいいですか？」',
+steps: [
+{ t:'note', text:'言われるままに数字を入力し、確認を押した。'},
+{ t:'note', text:'出てきた明細には <b>「お振り込み 300,000円」</b> とあった。還付どころか、自分の口座からお金が出ていった。'},
+],
+ending:'bad'},
+{ label:'「待ってください。これ『振り込み』の画面ですよね？」',
+steps: [
+{ t:'note', text:'受話器の向こうが、急に黙った。そのままATMの前を離れた。'},
+],
+ending:'grey'},
+{ label:'「ごめん、ちょっと待って。家族に電話してみる」',
+steps: [
+{ t:'note', text:'家族に電話した。'},
+{ t:'note', text:'家族：<b>「すぐ離れて！ それ、完全に詐欺だよ」</b>'},
+],
+ending:'grey'},
+]
+},
+n4s: {
+steps: [
+{ t:'them', text:'ご家族にご相談されましたか'},
+{ t:'them', text:'期限は本日17時です。この機会を逃すと、還付金は国庫に戻ってしまいます'},
+{ t:'them', text:'ご自宅近くのATMで、すぐにお手続きできますよ'},
+],
+choices: [
+{ label:'「やっぱり心配なので、188に相談してみます」',
+steps: [
+{ t:'note', text:'消費者ホットライン（188）に相談した。'},
+{ t:'note', text:'相談員：<b>「ATMで還付金を受け取ることは、絶対にありません」</b>'},
+],
+ending:'safe'},
+{ label:'「そこまで言うなら……ATM、行ってみます」', next:'n4'},
+{ label:'「家族と一緒に、市役所の窓口に行ってみます」',
+steps: [
+{ t:'note', text:'市役所の窓口で聞いた。'},
+{ t:'note', text:'職員：<b>「そのような連絡はしていません。還付金は書類でのご案内のみです」</b>'},
+],
+ending:'safe'},
+]
+}
+},
+endings: {
+safe: {
+cls:'safe', icon:'🛡️', title:'回避できました',
+result:'あなたのお金：無事でした',
+body:'「市役所 保険課」は偽物でした。自分で調べた窓口に確認したことで、だまされずに済みました。役所がメッセージや電話でATMの操作を指示することは、絶対にありません。'
+},
+grey: {
+cls:'grey', icon:'⚠️', title:'寸前で止まれました',
+result:'被害額：0円（ATMまで行ってしまいました）',
+body:'ATMの前まで行ってしまいましたが、「振り込み」の画面に気づいて手を止められたのが決め手でした。相手の指示でATMを操作すること自体が、詐欺のサインです。'
+},
+bad: {
+cls:'bad', icon:'💸', title:'被害に遭ってしまいました',
+result:'被害額：30万円',
+body:'「還付の操作」は、実は自分の口座から相手へ送金する操作でした。ATMで還付金を受け取ることは絶対にありません。実際に被害に遭ったら、すぐに銀行と警察へ連絡してください。'
+}
+},
+debrief: {
+head: '怪しかった点は、この6つ',
+flags: [
+'<b>ATMで還付金を受け取ることは、絶対にありません。</b>これが最大の赤信号です（警察庁・国民生活センター共通の警告）。',
+'行政機関が、電話やメッセージで<b>ATMの操作を指示することはありません</b>。',
+'「本日中」と<b>期限を切り</b>、考える時間を与えません。',
+'「書類を送った」と言いますが、<b>実際には届いていません</b>。',
+'銀行名や口座番号など、<b>個人情報を聞き出そう</b>とします。',
+'<b>携帯電話を持ってATMへ</b>行かせます。その場で指示を続けるためです。'
+],
+remind: [
+'ATMで還付金は受け取れません。言われたら、その場で詐欺と判断する',
+'連絡先は、相手に言われた番号ではなく<b>自分で調べて</b>かける',
+'困ったら消費者ホットライン <b>188</b>、警察相談専用電話 <b>#9110</b> へ'
+]
+}
+},
+/* ================= ケース3: 架空請求「未払い料金があります」 ================= */
+{
+tab: 'ケース3',
+title: '「未払い料金があります」',
+titleLines: 'ケース3<br>「未払い料金があります」',
+desc: '深夜、SMSが届きました。「未納料金が発生しています。本日中にご連絡なき場合、法的措置へ移行します」。',
+header: { avatar:'！', name:'050-****-2941', handle:'SMS（未登録の番号）'},
+prechat: '<div class="datechip">今日</div>',
+startClock: 23 * 60 + 47,
+startParas: [
+'深夜、知らない番号からSMSが届きました。',
+'「未払い料金」「法的措置」という言葉に、心臓が跳ねました。'
+],
+flagExtra: {
+login: 'なお、入力してしまったIDとパスワードは、すぐに公式サイトから変更してください。同じパスワードを他のサービスでも使っている場合は、そちらも変更を。',
+info: 'なお、教えてしまった名前・住所・生年月日は取り戻せません。同じような連絡が増えることがあるので、今後は公式窓口での確認を徹底してください。'
+},
+nodes: {
+intro: {
+steps: [
+{ t:'them', text:'ご利用サービスの未納料金が発生しております。本日中にご連絡なき場合、法的措置へ移行いたします'},
+{ t:'card', html:'<div class="chead">SMSに添えられていたもの</div>確認用リンク：<span class="curl">https://mirumiru-pay.example/check</span><br>お問い合わせ：050-****-2941（受付 9:00〜21:00）'},
+],
+choices: [
+{ label:'リンクを開いて、内容を確認する', next:'n2'},
+{ label:'書いてある番号に電話して、聞いてみる', next:'n3'},
+{ label:'公式アプリを自分で開いて、利用状況を確認する',
+steps: [
+{ t:'note', text:'公式アプリを自分で開いて確認した。未納の表示はなく、請求も来ていなかった。'},
+{ t:'note', text:'そもそも、このSMSには<b>サービス名も、利用日も、金額も書かれていない</b>。'},
+],
+ending:'safe'},
+]
+},
+n2: {
+steps: [
+{ t:'card', cls:'site', html:'<div class="chead">リンク先の画面</div><b>ミルミル動画 ― ログイン</b><br><span class="curl">mirumiru-login.example.com</span><br>ID：［　　　　　］<br>パスワード：［　　　　　］<br>［ ログイン ］'},
+{ t:'them', text:'ご本人確認が取れていません。本日中のご対応をお願いいたします'},
+],
+choices: [
+{ label:'IDとパスワードを入力して、確認する',
+setFlag:'login',
+steps: [
+{ t:'note', text:'入力して送信した。画面は「確認中です」のまま、しばらく進まなかった。'},
+],
+next:'n4'},
+{ label:'アドレスバーのURLを、よく見てみる',
+steps: [
+{ t:'note', text:'URLは公式のものと違う文字列だった。画面を閉じて、公式アプリから確認し直した。未納など、なかった。'},
+],
+ending:'safe'},
+{ label:'なんとなく怖くなって、画面を閉じる',
+steps: [
+{ t:'note', text:'画面を閉じた。直後、催促のSMSがもう1通届いた。'},
+],
+next:'n3'},
+]
+},
+n3: {
+steps: [
+{ t:'note', text:'電話がつながった。「サポートセンター」を名乗る男性が出た。'},
+{ t:'them', text:'お電話ありがとうございます。解約と返金のお手続きのため、ご本人確認をさせてください。お名前、ご住所、生年月日をお願いいたします'},
+],
+choices: [
+{ label:'「……はい。名前は――」と、言われるままに答える',
+setFlag:'info',
+steps: [
+{ t:'them', text:'ありがとうございます。ご本人確認が取れました'},
+],
+next:'n4'},
+{ label:'「そもそも何の料金なんですか？ サービス名と利用日を教えてください」',
+steps: [
+{ t:'them', text:'えーと……動画のご利用分でして……詳細はですね……'},
+{ t:'note', text:'具体的な答えが、返ってこなかった。そのまま電話を切った。'},
+],
+ending:'safe'},
+{ label:'「家族と相談してからにします」と言って切る',
+steps: [
+{ t:'note', text:'電話を切った。支払いはしていない。ただ、相手に「連絡のつく人」だと知られてしまった。'},
+],
+ending:'greyContact'},
+]
+},
+n4: {
+steps: [
+{ t:'them', text:'お支払いはプリペイドカードでお願いいたします。今すぐコンビニで3万円分をお買い求めいただき、裏面の番号をお送りください'},
+{ t:'them', text:'本日中にお支払いがない場合、法的措置へ移行いたします'},
+],
+choices: [
+{ label:'コンビニで買って、番号を送る',
+steps: [
+{ t:'note', text:'プリペイドカード3万円分を買って、番号を送った。'},
+{ t:'note', text:'その後、相手とは連絡が取れなくなった。'},
+],
+ending:'bad'},
+{ label:'「プリペイドカードで払うって、おかしくないですか？」',
+steps: [
+{ t:'note', text:'電話口の声のトーンが変わった。そのまま切った。支払いはしていない。'},
+],
+ending:'greyInfo'},
+{ label:'「188に相談してからにします」',
+steps: [
+{ t:'note', text:'消費者ホットライン（188）に相談した。'},
+{ t:'note', text:'相談員：<b>「典型的な架空請求です。相手に連絡を取ること自体が危険です」</b>'},
+],
+ending:'safe'},
+]
+}
+},
+endings: {
+safe: {
+cls:'safe', icon:'🛡️', title:'回避できました',
+result:'あなたのお金：無事でした',
+body:'その請求は、実在しない「架空請求」でした。公式の窓口を自分で開いて確認する、相手に具体的な内容を聞き返す――その一手間で見抜けました。'
+},
+greyContact: {
+cls:'grey', icon:'⚠️', title:'支払いは止まれました',
+result:'被害額：0円（相手に連絡してしまいました）',
+body:'支払う前に止まれたのは良かったところです。ただし、請求の相手に連絡すること自体が危険です。番号が「反応する人のもの」として出回り、別の詐欺が届くことがあります。今後は無視が正解です。'
+},
+greyInfo: {
+cls:'grey', icon:'⚠️', title:'支払いは止まれました',
+result:'被害額：0円（情報を渡してしまいました）',
+body:'「カードで払うのはおかしい」と気づけたのが決め手でした。支払いは止まれましたが、渡してしまった情報への対処が残っています。下の解説を確認してください。'
+},
+bad: {
+cls:'bad', icon:'💸', title:'被害に遭ってしまいました',
+result:'被害額：3万円',
+body:'実在しない請求でした。正規の料金請求で、プリペイドカードの番号を送らせることは絶対にありません。実際に被害に遭ったら、すぐに警察と消費生活センターへ相談してください。'
+}
+},
+debrief: {
+head: '怪しかった点は、この5つ',
+flags: [
+'請求に<b>具体的な内容（サービス名・利用日・金額の内訳）が書かれていない</b>。架空請求の典型です。',
+'「法的措置」で脅し、「本日中」と<b>急がせます</b>。',
+'相手に<b>連絡すると、個人情報を聞き取られます</b>。連絡自体が危険です。',
+'支払い方法が<b>プリペイドカードの番号送信</b>。正規の請求ではあり得ません。',
+'リンク先の<b>URLが公式と違う</b>。ログインは、公式アプリを自分で開いて行います。'
+],
+remind: [
+'心当たりのない請求は、まず<b>無視</b>。相手に連絡しない',
+'利用状況は、リンクではなく<b>公式アプリ・公式サイトを自分で開いて</b>確認する',
+'困ったら消費者ホットライン <b>188</b>、警察相談専用電話 <b>#9110</b> へ'
+]
+}
+}
+];
+
+let curIdx = -1;
+let curCase = null;
+let flags = {};
+let currentEnding = null;
+const doneCases = {};
+
+const screens = ['screenTitle', 'screenCaseStart', 'screenEnd', 'screenDebrief'];
+function showScreen(id) {
+screens.forEach(s => document.getElementById(s).classList.toggle('show', s === id));
+}
+function hideScreens() { showScreen(null); }
+
+function renderCaseList() {
+const list = document.getElementById('caseList');
+list.innerHTML = '';
+CASES.forEach((c, i) => {
+const b = document.createElement('button');
+b.className = 'casecard';
+b.innerHTML =
+(doneCases[i]? '<span class="cdone">✓ 体験済み</span>': '') +
+'<div class="cno">CASE ' + (i + 1) + '</div>' +
+'<div class="ctitle"></div><div class="cdesc"></div>';
+b.querySelector('.ctitle').textContent = c.title;
+b.querySelector('.cdesc').textContent = c.desc;
+b.addEventListener('click', () => openCaseStart(i));
+list.appendChild(b);
+});
+}
+
+function openCaseStart(i) {
+curIdx = i;
+curCase = CASES[i];
+document.getElementById('csKicker').textContent = '詐欺回避ゲーム ― ケース' + (i + 1);
+document.getElementById('csTitle').innerHTML = curCase.titleLines;
+const paras = document.getElementById('csParas');
+paras.innerHTML = '';
+curCase.startParas.forEach(t => {
+const p = document.createElement('p');
+p.innerHTML = t;
+paras.appendChild(p);
+});
+showScreen('screenCaseStart');
+}
+
+function startCase() {
+flags = {};
+currentEnding = null;
+document.getElementById('hdrAvatar').textContent = curCase.header.avatar;
+document.getElementById('hdrName').textContent = curCase.header.name;
+document.getElementById('hdrHandle').textContent = curCase.header.handle;
+chat.innerHTML = curCase.prechat;
+choicesEl.innerHTML = '';
+clockMin = curCase.startClock;
+hideScreens();
+scrollDown();
+runNode('intro');
+}
+
+async function runNode(id) {
+const node = curCase.nodes[id];
+await playSteps(node.steps);
+showChoices(node.choices);
+}
+
+function showChoices(choices) {
+choicesEl.innerHTML = '';
+const lab = el('<div class="label">― どう返信する？ ―</div>');
+choicesEl.appendChild(lab);
+choices.forEach((c, i) => {
+const b = document.createElement('button');
+b.className = 'choice';
+b.innerHTML = '<span class="num">' + (i + 1) + '</span>';
+b.appendChild(document.createTextNode(c.label));
+b.addEventListener('click', async () => {
+choicesEl.querySelectorAll('.choice').forEach(x => x.disabled = true);
+choicesEl.innerHTML = '';
+if (c.setFlag) flags[c.setFlag] = true;
+await meMsg(c.me || c.label.replace(/[「」]/g, ''));
+await playSteps(c.steps);
+if (c.ending) showEnding(c.ending);
+else runNode(c.next);
+});
+choicesEl.appendChild(b);
+});
+scrollDown();
+}
+
+function showEnding(key) {
+const e = curCase.endings[key];
+currentEnding = e;
+doneCases[curIdx] = true;
+let body = e.body;
+if (curCase.flagExtra) {
+Object.keys(curCase.flagExtra).forEach(f => {
+if (flags[f]) body += curCase.flagExtra[f];
+});
+}
+document.getElementById('endKicker').textContent = 'ケース' + (curIdx + 1) + curCase.title + ' ― 結末';
+const scr = document.getElementById('screenEnd');
+scr.className = 'screen show ' + e.cls;
+document.getElementById('endIcon').textContent = e.icon;
+document.getElementById('endTitle').textContent = e.title;
+document.getElementById('endResult').textContent = e.result;
+document.getElementById('endBody').textContent = body;
+showScreen('screenEnd');
+scr.classList.add('show');
+}
+
+function showDebrief() {
+const d = curCase.debrief;
+document.getElementById('debKicker').textContent = '解説 ― 赤信号リスト（ケース' + (curIdx + 1) + '）';
+const b = document.getElementById('debBanner');
+b.className = 'banner ' + currentEnding.cls;
+b.textContent = currentEnding.title + ' ― ' + currentEnding.result;
+document.getElementById('debHead').textContent = d.head;
+const fl = document.getElementById('debFlags');
+fl.innerHTML = '';
+d.flags.forEach((f, i) => {
+const li = document.createElement('li');
+li.innerHTML = '<span class="fnum">' + (i + 1) + '</span><span>' + f + '</span>';
+fl.appendChild(li);
+});
+const rm = document.getElementById('debRemind');
+rm.innerHTML = '';
+d.remind.forEach(r => {
+const li = document.createElement('li');
+li.innerHTML = r;
+rm.appendChild(li);
+});
+document.getElementById('btnNextCase').style.display = (curIdx < CASES.length - 1)? 'block': 'none';
+showScreen('screenDebrief');
+}
+
+document.getElementById('btnCaseStart').addEventListener('click', startCase);
+document.getElementById('btnCaseBack').addEventListener('click', () => { renderCaseList(); showScreen('screenTitle'); });
+document.getElementById('btnDebrief').addEventListener('click', showDebrief);
+document.getElementById('btnNextCase').addEventListener('click', () => openCaseStart(curIdx + 1));
+document.getElementById('btnReplay').addEventListener('click', () => openCaseStart(curIdx));
+document.getElementById('btnToCases').addEventListener('click', () => { renderCaseList(); showScreen('screenTitle'); });
+document.getElementById('btnBack').addEventListener('click', () => { renderCaseList(); showScreen('screenTitle'); });
+
+renderCaseList();
+</script>
+</body>
+</html>
