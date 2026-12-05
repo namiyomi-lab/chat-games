@@ -586,6 +586,7 @@ GIRLS.miyu = {
         },
         day1_end: {
           dayEnd: true,
+          trialNext: "trial_finale",
           msgs: [
             { t: "……", time: "1:03" },
             "わかった",
@@ -599,9 +600,55 @@ GIRLS.miyu = {
             "……おやすみ"
           ]
         },
+        trial_finale: {
+          strat: "早朝の玄関先",
+          msgs: [
+            { chip: "翌朝" },
+            { sys: "インターホンが鳴った" },
+            { t: "おはよう", time: "6:42" },
+            { img: "intercom" },
+            "鍵、返しに来た",
+            "直接、渡したくて",
+            "ポストじゃやだって、昨日言ったじゃん",
+            "ねえ、開けて",
+            "顔見て渡す",
+            "それでほんとに終わりだから"
+          ],
+          choices: [
+            { t: "開けない。ポストに入れて帰って", to: "trial_bad_post" },
+            { t: "ドアを開けて、鍵だけ受け取る", to: "trial_bad_open" },
+            { t: "（出ない）", to: "trial_bad_silent", ob: 4 }
+          ],
+          nag: ["開けて", "いるんでしょ"]
+        },
+        trial_bad_post: {
+          msgs: ["ポスト…", "わかった", "入れる", "……", "入れたよ", "ねえ", "最後に顔だけ見せて", "それくらい、いいじゃん"],
+          next: "trial_badend"
+        },
+        trial_bad_open: {
+          msgs: ["開けてくれた", "はい、鍵", "……ねえ", "顔見たらさ", "やっぱりまだ好きだってなった", "私だけ？"],
+          next: "trial_badend"
+        },
+        trial_bad_silent: {
+          msgs: ["いるのわかってる", "鍵、ここに置いてくね", "ドアの前ね", "……帰らないよ", "あんたが出てくるまで"],
+          next: "trial_badend"
+        },
+        trial_badend: {
+          ending: "bad",
+          msgs: [
+            { sys: "鍵は戻ってきた" },
+            { sys: "でも、玄関先で向き合った時間の分だけ" },
+            { sys: "彼女の中では「まだ終わっていない」になった" },
+            { t: "ねえ", time: "23:15" },
+            "今日の朝、顔見れてよかった",
+            "やっぱり私たち、終わってないよね",
+            { stamp: "love" }
+          ]
+        },
         fold: {
           msgs: ["ほら", "やっぱり別れたくないんじゃん", "ねえ、もうこの話なしにしよ", "明日、映画いこ"],
-          ending: "lose"
+          ending: "lose",
+          trialNext: "trial_finale"
         }
       },
       friend: {
@@ -1109,6 +1156,10 @@ GIRLS.miyu = {
     win:  { title: "別れ成立", body: "翌日の昼、彼女から短い連絡が来た。「昨日はごめん。…鍵、ポストに入れといた」。それきり、連投は止んだ。3日間、画面の向こうで泣いて、詰めて、占いまで持ち出した彼女は、最後は短い一文で終わった。たまに思い出すけど、それでいい。" },
     lose: { title: "よりを戻した", body: "「もう一回だけ」が積み重なって、気づいたら元通り。来週、水族館に行く約束をしている。3日かけた別れ話は、なかったことになった。" },
     bad:  { title: "玄関から、引っ越してきた", body: "彼女の執着は限界を超えていた。合鍵で出入りが始まり、ストーリーには「同棲はじめました」の文字。3日かけた別れ話は、引っ越しの挨拶に変わった。" }
+  },
+  trialEnding: {
+    title: "あと一手、足りなかった",
+    body: "翌朝、玄関先。鍵を「直接渡したい」と言って、彼女は離れなかった。結局ドアを開けて、顔を見て、話してしまった。鍵は戻ってきたのに、別れ話は振り出しに戻った。Day 1 の範囲では、彼女の作戦を全部かわしても、最後の一手までは届かない。鍵の回収をその日のうちに終わらせること。玄関で対面しないこと。その二つが、足りなかった。"
   },
   debriefDefault: "占いの98%を、彼女は最後まで根拠にしていた。"
 };
@@ -3639,6 +3690,7 @@ async function playNode(id){
   if (node.type === "intercom"){ await comScene(); return; }
   if (node.strat && !S.strategies.includes(node.strat)) S.strategies.push(node.strat);
   await playMsgs(node.msgs || []);
+  if (TRIAL && node.trialNext){ playNode(node.trialNext); return; }
   if (node.ending){ showEnding(node.ending); return; }
   if (node.dayEnd){ endOfDay(); return; }
   if (node.choices){ showChoices(node); return; }
@@ -3721,7 +3773,7 @@ async function pick(c){
   if (c.fun) S.funny.push(c.fun);
   meText(c.t);
   await wait(rnd(500, 900));
-  if (S.waver >= 3 && c.to !== "fold"){ playNode("fold"); return; }
+  if (S.waver >= 3 && !S.foldUsed && c.to !== "fold"){ S.foldUsed = true; playNode("fold"); return; }
   playNode(c.to);
 }
 function pulseHeart(){
@@ -3863,7 +3915,7 @@ function showEnding(kind){
   clearIdle();
   choicesBox.innerHTML = "";
   const scr = document.getElementById('endScr');
-  const data = G.endings[kind];
+  const data = (TRIAL && G.trialEnding) ? G.trialEnding : G.endings[kind];
   const label = kind === "win" ? "勝ち" : kind === "lose" ? "負け" : "バッドエンド";
   const mines = S.mines.length
     ? S.mines.map(m=>`<li><b>「${esc(m.label)}」</b> ― ${esc(m.why)}</li>`).join("")
@@ -3872,13 +3924,30 @@ function showEnding(kind){
   const funny = S.funny.length
     ? S.funny.map(f=>`<li>${esc(f)}</li>`).join("")
     : `<li>${esc(G.debriefDefault)}</li>`;
+  let trialBlock = "";
+  if (TRIAL){
+    const keyLine = S.keyOk
+      ? "鍵は「ポストに入れる」約束まで取り付けた。でも回収の確認はできていない。約束と回収は別物だった"
+      : "鍵と時計は、彼女の部屋に残ったまま。回収の約束すら取り付けられなかった";
+    trialBlock = `
+    <h2>何が足りなかったか</h2>
+    <ul>
+      <li>${keyLine}</li>
+      <li>玄関先で対面してしまった。顔を見て話した分だけ、彼女の中では「まだ終わっていない」になった</li>
+      <li>Day 1 の夜のうちに終わらせるには、作戦をかわすだけでは足りない。鍵・荷物・会う約束を、その日のうちに全部断ち切る必要があった</li>
+    </ul>
+    <h2>製品版なら、覆せる</h2>
+    <p>製品版は彼女5人 × 3日間の全編。Day 2・Day 3 では鍵の回収を完了させ、玄関対決の結末も変えられる。「あと一手」は、製品版でなら届く。</p>
+    <button class="bigbtn" onclick="window.open('https://namiyomi-lab.github.io/chat-games/','_blank')">製品版の案内を見る（なみよみゲーム）</button>
+    <p class="small" style="margin-top:10px;">製品版（900円）は note「なみよみゲーム」シリーズで販売します。</p>`;
+  }
   scr.innerHTML = `
     <div class="res">結果 ― ${label}（${esc(G.name)} 編）</div>
     <h1>${esc(data.title)}</h1>
     <p>${esc(data.body)}</p>
     <h2>執着度（最終）</h2>
     <div class="obbar"><i style="width:${S.ob}%"></i></div>
-    <div class="obnum">${S.ob} / 100${S.keyOk ? "（鍵の処理を済ませた分、玄関対決では下がって判定された）" : ""}</div>
+    <div class="obnum">${S.ob} / 100${S.keyOk ? (TRIAL ? "（鍵は「ポストに入れる」約束まで。回収の確認はできていない）" : "（鍵の処理を済ませた分、玄関対決では下がって判定された）") : ""}</div>
     <h2>周りのざわつき（最終）</h2>
     <div class="obbar firebar"><i style="width:${S.fire}%"></i></div>
     <div class="obnum">${S.fire} / 100${S.fire >= 40 ? "（40以上だと、玄関対決の判定が少し厳しくなっていた）" : ""}</div>
@@ -3892,7 +3961,7 @@ function showEnding(kind){
     <p class="small">即レス ${S.fast} 回 ／ 放置で連投を呼んだ ${S.nags} 回 ／ 着信 ${S.callUsed ? "あり" : "なし"}</p>
     <button class="bigbtn" onclick="startGirl(G.id)">もう一度（${esc(G.name)} 編）</button>
     <button class="bigbtn sub" onclick="location.reload()">タイトルへ</button>
-    ${TRIAL ? '<p class="small" style="margin-top:16px;">体験版は みゆ編 Day 1 のみ。製品版（彼女5人×3日間・900円）は note「なみよみゲーム」シリーズで販売します。</p>' : ''}`;
+    ${trialBlock}`;
   scr.classList.add('show');
 }
 
@@ -3918,7 +3987,7 @@ function startGirl(id){
   DAY = 0;
   S.ob = G.startOb; S.fire = 0; S.waver = 0;
   S.mines = []; S.strategies = []; S.funny = [];
-  S.callUsed = false; S.keyOk = false; S.ended = false;
+  S.callUsed = false; S.keyOk = false; S.ended = false; S.foldUsed = false;
   S.fast = 0; S.slow = 0; S.nags = 0;
   document.getElementById('endScr').classList.remove('show');
   document.getElementById('titleScr').classList.remove('show');
