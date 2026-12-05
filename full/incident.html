@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>インシデント回避ゲーム｜全20ケース</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background:#1c1e22; display:flex; justify-content:center;
+  }
+  #phone {
+    width:100%; max-width:430px; height:100dvh; display:flex; flex-direction:column;
+    background:#9fb6d9; position:relative; overflow:hidden;
+  }
+  /* ===== LINE風ヘッダー ===== */
+  header {
+    background:#fff; height:54px; flex:0 0 54px; display:flex; align-items:center;
+    padding:0 10px; gap:6px; border-bottom:1px solid #d9d9d9; z-index:5;
+  }
+  header .back { width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; background:none; border:none; }
+  header .who { flex:1; min-width:0; }
+  header .name { font-size:16px; font-weight:700; color:#111; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .sub { font-size:11px; color:#8a8f98; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .ic { width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+  #clockbar {
+    flex:0 0 26px; background:#2e3a4e; color:#eaf0fa; font-size:12px;
+    display:flex; align-items:center; justify-content:center; gap:8px; letter-spacing:.06em;
+  }
+  #clockbar b { font-size:13px; font-variant-numeric:tabular-nums; }
+  /* ===== チャット領域 ===== */
+  #chat { flex:1; overflow-y:auto; padding:12px 12px 8px; scroll-behavior:smooth; }
+  .datepill { display:flex; justify-content:center; margin:4px 0 12px; }
+  .datepill span { background:rgba(30,40,60,.38); color:#fff; font-size:11px; padding:4px 12px; border-radius:999px; }
+  .scene {
+    background:rgba(255,255,255,.82); color:#2c3542; font-size:13px; line-height:1.65;
+    border-radius:10px; padding:10px 12px; margin:10px 6px; box-shadow:0 1px 2px rgba(20,30,50,.12);
+  }
+  .scene .tag { display:block; font-size:10px; color:#7a8699; letter-spacing:.12em; margin-bottom:4px; }
+  .row { display:flex; margin:8px 0; align-items:flex-end; }
+  .row.other { justify-content:flex-start; }
+  .row.me { justify-content:flex-end; }
+  .avatar {
+    width:38px; height:38px; border-radius:50%; flex:0 0 38px; margin-right:7px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .pname { font-size:11px; color:#33404f; margin:0 0 3px 45px; }
+  .bubble {
+    max-width:68%; padding:9px 12px; font-size:15px; line-height:1.5; position:relative;
+    word-break:break-word; box-shadow:0 1px 1px rgba(20,30,50,.10);
+  }
+  .row.other .bubble { background:#fff; color:#111; border-radius:4px 18px 18px 18px; }
+  .row.me .bubble { background:#8de055; color:#10230a; border-radius:18px 4px 18px 18px; }
+  .meta { font-size:10px; color:#42506a; margin:0 4px; line-height:1.3; text-align:right; white-space:nowrap; }
+  .row.other .meta { text-align:left; }
+  .typing { display:inline-flex; gap:4px; padding:12px 14px; background:#fff; border-radius:4px 18px 18px 18px; }
+  .typing i { width:7px; height:7px; border-radius:50%; background:#b9c2cf; animation:ty 1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.15s } .typing i:nth-child(3){ animation-delay:.3s }
+  @keyframes ty { 0%,100%{ transform:translateY(0); opacity:.5 } 50%{ transform:translateY(-3px); opacity:1 } }
+  /* ===== 選択肢シート ===== */
+  #sheet {
+    flex:0 0 auto; background:#fff; border-top:1px solid #d9d9d9; padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+    display:none; box-shadow:0 -4px 18px rgba(20,30,50,.10);
+  }
+  #sheet .q { font-size:12px; color:#8a8f98; letter-spacing:.14em; margin-bottom:9px; }
+  .choice {
+    display:block; width:100%; text-align:left; background:#fff; border:1.5px solid #c9d4e4;
+    border-radius:12px; padding:12px 14px; font-size:14.5px; line-height:1.55; color:#16283c;
+    margin-bottom:9px; cursor:pointer; font-family:inherit;
+  }
+  .choice:last-child { margin-bottom:0; }
+  .choice:active { background:#eef4ff; border-color:#7ea4dd; }
+  #inputbar {
+    flex:0 0 48px; background:#fff; border-top:1px solid #e2e2e2; display:flex; align-items:center;
+    gap:8px; padding:0 12px; color:#9aa3af;
+  }
+  #inputbar .field { flex:1; background:#f1f2f4; border-radius:999px; font-size:13px; padding:8px 14px; color:#9aa3af; }
+  /* ===== オーバーレイ画面 ===== */
+  .screen {
+    position:absolute; inset:0; background:#f5f6f8; z-index:20; display:none; flex-direction:column;
+    overflow-y:auto;
+  }
+  .screen.on { display:flex; }
+  #title { background:#233048; color:#eef2f9; align-items:stretch; }
+  #title .inner { padding:52px 28px 32px; flex:1; display:flex; flex-direction:column; overflow-y:auto; }
+  #title .series { font-size:12px; letter-spacing:.22em; color:#9db6dd; }
+  #title h1 { font-size:30px; line-height:1.35; margin:14px 0 6px; font-weight:800; }
+  #title .case { font-size:15px; color:#cfe0f7; line-height:1.6; margin-bottom:22px; }
+  #title .note {
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); border-radius:10px;
+    padding:13px 15px; font-size:13px; line-height:1.7; color:#dbe6f5; margin-bottom:22px;
+  }
+  .bigbtn {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    background:#06c755; color:#fff; font-size:17px; font-weight:700; border-radius:12px; padding:15px;
+  }
+  .bigbtn:active { background:#05a647; }
+  .ghostbtn {
+    display:block; width:100%; cursor:pointer; font-family:inherit; margin-top:10px;
+    background:transparent; color:#cfe0f7; border:1.5px solid rgba(255,255,255,.35);
+    font-size:15px; font-weight:600; border-radius:12px; padding:13px;
+  }
+  #title .foot { margin-top:18px; font-size:11.5px; color:#8fa5c4; line-height:1.7; }
+  #title .prog { margin-top:14px; font-size:13px; color:#9db6dd; }
+  /* 選択画面共通 */
+  .selhead { background:#233048; color:#eef2f9; padding:20px 22px 16px; flex:0 0 auto; }
+  .selhead .backrow { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .selhead .backbtn { background:none; border:none; color:#9db6dd; font-size:14px; cursor:pointer; font-family:inherit; padding:2px 0; }
+  .selhead h2 { font-size:21px; font-weight:800; line-height:1.35; }
+  .selhead .sub2 { font-size:12.5px; color:#9db6dd; margin-top:5px; line-height:1.6; }
+  .sellist { padding:16px 18px 26px; flex:1; }
+  .syscard, .casecard {
+    display:block; width:100%; text-align:left; background:#fff; border:1.5px solid #dde3ea;
+    border-radius:12px; padding:15px 16px; margin-bottom:11px; cursor:pointer; font-family:inherit;
+  }
+  .syscard:active, .casecard:active { background:#eef4ff; border-color:#7ea4dd; }
+  .syscard .t { font-size:16.5px; font-weight:700; color:#16283c; }
+  .syscard .d { font-size:12.5px; color:#66707c; line-height:1.6; margin-top:4px; }
+  .syscard .p, .casecard .p { font-size:12px; color:#8a94a2; margin-top:7px; }
+  .casecard .t { font-size:16px; font-weight:700; color:#16283c; line-height:1.4; }
+  .casecard .no { font-size:11px; color:#7a8699; letter-spacing:.1em; }
+  .casecard .d { font-size:12.5px; color:#66707c; line-height:1.6; margin-top:4px; }
+  .chips { display:inline-flex; gap:5px; margin-left:8px; vertical-align:1px; }
+  .chip { display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border-radius:50%;
+    font-size:10.5px; font-weight:700; color:#fff; background:#ccd4de; }
+  .chip.A { background:#1e9e57; } .chip.B { background:#c98a00; } .chip.C { background:#c0392b; }
+  /* 結末・解説 */
+  .band { padding:34px 24px 22px; color:#fff; }
+  .band.A { background:#1e9e57; } .band.B { background:#c98a00; } .band.C { background:#c0392b; }
+  .band .kind { font-size:12px; letter-spacing:.2em; opacity:.85; }
+  .band h2 { font-size:24px; margin-top:8px; line-height:1.4; }
+  .body { padding:20px 24px 28px; font-size:15px; line-height:1.85; color:#22282f; }
+  .body p { margin-bottom:14px; }
+  .body ol { padding-left:20px; } .body li { margin-bottom:10px; }
+  .body .src { font-size:12.5px; color:#66707c; border-top:1px solid #dde1e6; padding-top:12px; margin-top:18px; line-height:1.7; }
+  .body .note2 { font-size:12.5px; color:#66707c; background:#eceff3; border-radius:8px; padding:10px 12px; margin-top:14px; line-height:1.7; }
+  .pad { padding:0 24px 30px; display:flex; flex-direction:column; gap:10px; }
+  .subbtn {
+    display:block; width:100%; cursor:pointer; font-family:inherit; background:#fff; color:#16283c;
+    border:1.5px solid #c9d4e4; font-size:15px; font-weight:600; border-radius:12px; padding:13px;
+  }
+  .howto { font-size:14px; line-height:1.9; color:#dbe6f5; margin-bottom:22px; }
+  .howto li { margin-bottom:8px; margin-left:18px; }
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <header>
+    <button class="back" id="hdrBack" aria-label="もどる"><svg width="11" height="19" viewBox="0 0 11 19"><path d="M10 1 L2 9.5 L10 18" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="who">
+      <div class="name" id="hdrName">―</div>
+      <div class="sub" id="hdrSub">―</div>
+    </div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6" fill="none" stroke="#333" stroke-width="1.8"/><path d="M13.5 13.5 L18 18" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5.5 C3 4.1 4.1 3 5.5 3 L7 3 L8.5 6.5 L6.8 8 C7.6 9.4 8.6 10.4 10 11.2 L11.5 9.5 L15 11 L15 12.5 C15 13.9 13.9 15 12.5 15 C7 15 3 11 3 5.5 Z" fill="#333"/></svg></div>
+    <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5 H17 M3 10 H17 M3 15 H17" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+  </header>
+  <div id="clockbar">作中の時刻 <b id="clock">--:--</b><span style="opacity:.65" id="phase">夜勤</span></div>
+
+  <div id="chat"></div>
+
+  <div id="sheet"><div class="q">どうする？</div><div id="choices"></div></div>
+  <div id="inputbar">
+    <span style="font-size:20px">＋</span>
+    <div class="field">メッセージ</div>
+    <span style="font-size:17px">☺</span><span style="font-size:17px">◉</span>
+  </div>
+
+  <!-- タイトル -->
+  <div class="screen on" id="title">
+    <div class="inner">
+      <div class="series">INCIDENT AVOIDANCE GAME</div>
+      <h1>インシデント<br>回避ゲーム</h1>
+      <div class="case">夜勤のチャットで進む、医療安全の選択ゲーム。<br>全5系統・20ケース。</div>
+      <div class="note">このゲームは学習用のシミュレーションです。実際の対応は、自施設の手順・指示に従ってください。</div>
+      <button class="bigbtn" id="startBtn">系統をえらぶ</button>
+      <button class="ghostbtn" id="howtoBtn">あそびかた</button>
+      <div class="prog" id="titleProg"></div>
+      <div class="foot">題材は、公的レポートで繰り返し報告されている場面のパターンをもとに作っています。登場人物・数値・施設設定はすべて架空です。</div>
+    </div>
+  </div>
+
+  <!-- あそびかた -->
+  <div class="screen" id="howto">
+    <div class="inner" style="padding:52px 28px 32px;flex:1;display:flex;flex-direction:column;background:#233048;color:#eef2f9;overflow-y:auto;">
+      <div class="series" style="font-size:12px;letter-spacing:.22em;color:#9db6dd;">HOW TO PLAY</div>
+      <h1 style="font-size:24px;margin:14px 0 18px;font-weight:800;">あそびかた</h1>
+      <ul class="howto">
+        <li>夜勤中のチャットのやり取りが、1件ずつ流れます。</li>
+        <li>要所で選択肢が出ます。タップすると、その返信が送信されます。</li>
+        <li>選び方で、その夜の結末が変わります。結末は「回避」「ヒヤリで済んだ」「インシデント発生」の3段階です。</li>
+        <li>どの結末でも、最後に「どこが危なかったか」の解説が読めます。</li>
+        <li>到達した結末はケース選択画面に記録されます。全結末を見に行くのも、このゲームの楽しみ方です。</li>
+      </ul>
+      <button class="bigbtn" id="howtoBack">もどる</button>
+    </div>
+  </div>
+
+  <!-- 系統選択 -->
+  <div class="screen" id="sysSel">
+    <div class="selhead">
+      <div class="backrow"><button class="backbtn" id="sysBack">‹ タイトルへ</button></div>
+      <h2>系統をえらぶ</h2>
+      <div class="sub2">公的レポートで繰り返し報告される5つの分類から、場面を選びます。</div>
+    </div>
+    <div class="sellist" id="sysList"></div>
+  </div>
+
+  <!-- ケース選択 -->
+  <div class="screen" id="caseSel">
+    <div class="selhead">
+      <div class="backrow"><button class="backbtn" id="caseBack">‹ 系統をえらぶ</button></div>
+      <h2 id="caseSelTitle">―</h2>
+      <div class="sub2" id="caseSelSub"></div>
+    </div>
+    <div class="sellist" id="caseList"></div>
+  </div>
+
+  <!-- 結末 -->
+  <div class="screen" id="ending">
+    <div class="band" id="endBand"><div class="kind" id="endKind"></div><h2 id="endTitle"></h2></div>
+    <div class="body" id="endBody"></div>
+    <div class="pad">
+      <button class="bigbtn" id="toCommentary">解説をみる</button>
+      <button class="subbtn" id="retryFromEnd">もう一度あそぶ</button>
+      <button class="subbtn" id="listFromEnd">ケース一覧へ</button>
+    </div>
+  </div>
+
+  <!-- 解説 -->
+  <div class="screen" id="commentary">
+    <div class="band" style="background:#2e3a4e"><div class="kind">COMMENTARY</div><h2>どこが危なかったか</h2></div>
+    <div class="body" id="comBody"></div>
+    <div class="pad">
+      <button class="bigbtn" id="retryFromCom">別の選び方を試す</button>
+      <button class="subbtn" id="listFromCom">ケース一覧へ</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SYSTEMS = [
+  { name:'薬剤系', desc:'ヒヤリ・ハット報告で最多の分類。与薬・ダブルチェック・アレルギー・定数配置薬の場面。' },
+  { name:'転倒・転落系', desc:'医療事故で大きな割合を占める「療養上の世話」の代表格。夜間の見守りの場面。' },
+  { name:'チューブ・ルート系', desc:'ドレーン・チューブ類の管理。持続投与・カテーテルの場面。' },
+  { name:'確認・誤認系', desc:'患者誤認・口頭指示・検体・輸血。年報で繰り返し取り上げられる確認行為の場面。' },
+  { name:'連絡・申し送り系', desc:'パニック値や状態変化を「受けた後、どう動くか」の場面。' }
+];
+const CASES = [];
+/* ===== ①薬剤系 ===== */
+CASES.push({
+  id:'d1', sys:0, title:'先輩が準備した点滴',
+  situation:'夜勤開始直後、先輩から「準備できてるから開始して」と二槽バッグ輸液を引き継ぐ',
+  minutes:'約5分', partner:'先輩（日勤）', psub:'4階病棟 夜勤グループ', avatar:'#5b7ba6', date:'11月14日（金）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'21:40', phase:'夜勤・序盤'},
+      {m:'おつかれさま。Aさんの点滴、新しいバッグに交換しといたよ', time:'21:40', first:1},
+      {m:'もう準備できてるから、そのまま始めてもらっていい？', time:'21:40'}
+    ], choices:[
+      { label:'ありがとうございます。今から行きますね', say:'ありがとうございます。今から行きますね', time:'21:41', next:'n2' },
+      { label:'開始の前に1つだけ。隔壁、開通してありますか？', say:'開始の前に1つだけ。隔壁、開通してありますか？', time:'21:41',
+        steps:[{m:'開けた…はず。あれ、2つの液が混ざるやつだよね？', time:'21:41'}], next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'病室。Aさんは眠っている。バッグは吊るされ、ルートはもう接続されている。バッグの下のほう、2つの液の境目が目に入った。'}
+    ], choices:[
+      { label:'先輩がセットしてくれたものだし、このまま開始する', say:'（先輩がセットしてくれたものだし、このまま開始しよう）', time:'21:43', next:'n5' },
+      { label:'開始の前に、バッグを軽く押して、2つの液の混ざり具合を見てみる', say:'（開始の前に、バッグを軽く押して混ざり具合を見てみよう）', time:'21:43', next:'n3' },
+      { label:'先輩を呼んで、開始前に2人でもう一度見てもらう', say:'先輩、開始の前に、2人でもう一度だけ見てもらえますか', time:'21:43',
+        steps:[{m:'いいよ、今行く。一緒に見よう', time:'21:44', first:1},{s:'先輩と並んで、バッグを見直す。'}], next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'よく見ると、隔壁は閉じたままだった。下の液だけが出ていく状態で、上の液とは混ざっていない。'}
+    ], choices:[
+      { label:'その場で隔壁を開通させて、混ざったのを確認してから開始する', say:'（ここで開通させて、混ざったのを確認してから始めよう）', time:'21:45', next:'n4' },
+      { label:'先輩に「閉じたままでした」と声をかけてから、開通して開始する', say:'先輩、隔壁、閉じたままでした。開通してから始めますね', time:'21:45',
+        steps:[{m:'ほんとだ、ごめん。助かった', time:'21:45'}], next:'n4' }
+    ]},
+    n4:{ steps:[
+      {s:'隔壁を開けると、2つの液が混ざり合い、バッグ全体が均一な色になった。'}
+    ], choices:[
+      { label:'滴下を始めて、Aさんの表情と点滴の落ち方をしばらく見てから病室を出る', say:'（落ち方と表情を見てから出よう）', time:'21:47', next:'eA' },
+      { label:'滴下だけ始めて、たまっている記録を片づけにすぐ戻る', say:'（開始した。記録がたまっているし、すぐ戻ろう）', time:'21:47', next:'eB' }
+    ]},
+    n5:{ steps:[
+      {c:'22:15', phase:'夜勤・序盤'},
+      {s:'開始から30分後。訪室すると、バッグは下の液だけが減っていて、上の液はほとんどそのまま残っていた。隔壁は、閉じたままだった。'}
+    ], choices:[
+      { label:'点滴を止めて隔壁を開通させる。医師と先輩にも連絡する', say:'（止めて開通させた。医師と先輩にも連絡しよう）', time:'22:16', next:'eB' },
+      { label:'開通はさせた。この時間だし、まずは様子を見て判断する', say:'（開通はさせた。まずは様子を見よう）', time:'22:16', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'投与の前に、気づけた夜', body:'<p>隔壁を開通させ、バッグ全体が均一に混ざったのを確認してから開始した。Aさんの表情も落ち着いている。</p><p>先輩の「準備できてる」は、悪意のない一言だった。でも、開始する側が自分の目で見る数十秒が、この夜の安全を決めた。</p>' },
+    B:{ title:'影響はなかった。報告までが対応', body:'<p>患者さんへの影響はなかった。気づいた時点で止め、医師と先輩に報告し、記録に残した。</p><p>「あと少し確認が早ければ」という夜だったけれど、気づいて動けたことが、次の同じ場面を防ぐ材料になる。</p>' },
+    C:{ title:'入るはずの薬液が、入っていなかった', body:'<p>その後の確認で、隔壁が閉じたまま投与が進み、必要な薬液が患者さんに入っていなかったことが分かった。</p><p>最初に閉じていたことより、「気づいた時に言えなかった」ことが、この夜いちばん重い問題になった。</p>' }
+  },
+  commentary:[
+    '<b>二槽バッグは、隔壁を開通させないと片方の液しか流れない。</b>上の液と下の液は隔壁で仕切られていて、開通させて初めて混ざる構造になっている。閉じたまま開始すると、下液だけが患者さんに入っていく。',
+    '<b>「準備済み」という言葉が、確認を省略させる。</b>準備した人と開始する人が違う場面でこそ、開始する側の自分の目の確認が要る。他人が準備したものをそのまま開始する形骸化したダブルチェックは、公表事例で繰り返し要因に挙がっている。',
+    '<b>開始前の確認は3点。</b>隔壁の開通、液が均一に混ざっているか（色）、ルートの接続。この3点を、開始する前の数十秒で見る習慣が事故を防ぐ。',
+    '<b>気づいたら「止める → 報告 → 記録」の順。</b>開始後に気づいても、そこで止めて報告すればヒヤリで済む。隠す選択が一番危ない。報告と記録が、次の同じ場面を防ぐ材料になる。'
+  ],
+  source:'出典テーマ: PMDA 医薬品関連ヒヤリ・ハット事例検索「二槽バッグ製剤の隔壁未開通」事例群（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'d2', sys:0, title:'深夜の定数配置薬',
+  situation:'2時、熱発の患者さんへの解熱剤の指示。薬剤師は不在で、病棟の定数配置薬から出す場面',
+  minutes:'約5分', partner:'当直医', psub:'内科 当直グループ', avatar:'#7a6a9e', date:'11月15日（土）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'2:05', phase:'夜勤・深夜帯'},
+      {m:'Bさん、38.9度まで上がってきました。クーリングはしています', time:'2:05', first:0},
+      {s:'チャットではなく、まず当直医へ電話した。指示は「解熱剤を1回分、病棟の定数配置薬から出して」の一言だった。'}
+    ], choices:[
+      { label:'指示の内容を復唱してから、定数配置薬の棚へ向かう', say:'（「解熱剤1回分、定数配置薬から」。復唱も済んだ。棚に行こう）', time:'2:07', next:'n2' },
+      { label:'いつもの解熱剤だし、早く下げてあげたい。すぐ棚へ向かう', say:'（いつもの解熱剤だ。熱が高くてつらそうだし、早く持って行こう）', time:'2:06', next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'定数配置薬の棚。解熱剤の坐薬が2種類並んでいる。1つはBさんに以前処方されたことのある薬。もう1つは、名前も形もよく似た別の薬。'},
+      {s:'ふと、Bさんのカルテのアレルギー欄に何か書いてあった気がした。うろ覚えのまま、手が棚に伸びる。'}
+    ], choices:[
+      { label:'似た名前のほうを取る。こっちが今日の指示の薬のはず', say:'（こっちだ。名前はたしか、こうだった）', time:'2:09', next:'n4' },
+      { label:'手を止めて、病室に戻る前にカルテのアレルギー欄を確認する', say:'（出す前に、カルテのアレルギー欄だけ見てからにしよう）', time:'2:09', next:'n3' },
+      { label:'棚の前で同僚に声をかけ、2人で薬とカルテを見比べる', say:'Cさん、悪いけど今いい？ 定数配置薬を出す前に、一緒に見てほしい', time:'2:09',
+        steps:[{m:'いいよ、どれどれ。……カルテも開いてみよう', time:'2:10', first:1}], next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'カルテのアレルギー欄には、はっきり書いてあった。「NSAIDs系で発疹・呼吸苦あり」。そして棚で手にしかけた薬は、まさにその系統の薬だった。'},
+      {s:'Bさんに使えるのは、もう一方の薬。系統の違う解熱剤だ。'}
+    ], choices:[
+      { label:'当直医に電話し、アレルギーを伝えて、使える薬の指示を受け直す', say:'先生、Bさん、NSAIDsアレルギーがありました。系統の違う薬に変更をお願いできますか', time:'2:13', next:'n6' },
+      { label:'棚のもう一方の薬なら系統が違う。自分の判断でそちらを出す', say:'（もう一方なら系統が違う。大丈夫なはずだ）', time:'2:12', next:'n5' }
+    ]},
+    n4:{ steps:[
+      {c:'2:20', phase:'夜勤・深夜帯'},
+      {s:'投与して10分ほど。Bさんからコール。「体がかゆい。息がしにくい」。顔と腕に発疹が広がっていた。'}
+    ], choices:[
+      { label:'すぐ訪室して状態を確認し、当直医へ連絡する。記録にも残す', say:'（すぐ行って状態を見る。当直医にも連絡だ）', time:'2:21', next:'eB' },
+      { label:'かゆみだけなら、まず様子を見る。落ち着くかもしれない', say:'（かゆみだけなら様子を見よう。落ち着くかもしれない）', time:'2:21', next:'eC' }
+    ]},
+    n5:{ steps:[
+      {s:'解熱剤を投与した。熱は下がり始め、Bさんは眠れた。ただ、医師の指示と違う薬を、自分の判断で出した事実が残った。'}
+    ], choices:[
+      { label:'当直医に「アレルギーがあったので、系統の違う薬に変えました」と報告し、記録する', say:'先生、報告です。BさんにNSAIDsアレルギーがあったので、系統の違う解熱剤に変えて投与しました', time:'2:25', next:'eB' },
+      { label:'熱は下がったし結果は同じ。報告は朝の申し送りでいい', say:'（熱は下がった。朝の申し送りで伝えればいいだろう）', time:'2:25', next:'eC' }
+    ]},
+    n6:{ steps:[
+      {m:'よく気づいたね。じゃあ系統の違うほうでお願い。アレルギー欄、私も見落としてた', time:'2:14', first:1}
+    ], choices:[
+      { label:'指示を受け直した薬を、もう一度カルテと見比べてから投与する', say:'（受け直した薬とカルテ、もう一度見比べてから行こう）', time:'2:16', next:'eA' },
+      { label:'指示が変わったので、そのまま投与しに行く', say:'（指示は変わった。そのまま行こう）', time:'2:15', next:'eA' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'棚の前で、手が止まった夜', body:'<p>投与前にアレルギー欄を確認し、指示を受け直してから、系統の違う解熱剤を投与した。熱は下がり、Bさんは眠れた。</p><p>深夜で薬剤師がいない時間帯ほど、「出す前の確認」は自分の手に委ねられている。その数分が、この夜を守った。</p>' },
+    B:{ title:'大事には至らなかった。でも、順番が違った', body:'<p>結果として患者さんへの影響は避けられた（あるいは軽く済んだ）。ただし、対応の一部は「起きてから」「自分の判断で」になっていた。</p><p>報告と記録はできた。次は、棚の前で止まれるかどうかが問われる。</p>' },
+    C:{ title:'「うろ覚え」が、そのまま患者さんに届いた', body:'<p>アレルギーのある薬が投与され、症状が出た（あるいは、指示と違う薬が、報告されないまま投与された）。</p><p>問題は知識の不足ではない。「たしか、あった気がする」を、確認せずに通り過ぎたことだった。</p>' }
+  },
+  commentary:[
+    '<b>定数配置薬は「病棟にある薬」であって、「この患者さんに出していい薬」とは限らない。</b>薬剤師のチェックが入らない深夜帯は、処方時の確認をすり抜けたアレルギーが、そのまま投与に届きやすい。',
+    '<b>アレルギーの確認は「出す直前」が最後の砦。</b>指示を受けた時ではなく、棚の前で手を止めてカルテを見る。その一手間が、公表事例では繰り返し「できていなかったこと」として挙がっている。',
+    '<b>系統が違う薬への変更は、自分の判断で完結させない。</b>気づいたら医師に伝えて指示を受け直す。結果が同じでも、手順を飛ばした事実は残る。',
+    '<b>似た名前・似た見た目の薬が並ぶ棚では、指差しと声出しが効く。</b>薬名と患者名を声に出して、カルテと見比べる。同僚と2人で見る形にできれば、なお強い。'
+  ],
+  extra:{
+    B:'<b>この結末について:</b> 気づいて動けたこと自体は次につながる。ただ「結果が無事だった」ことと「手順が正しかった」ことは別物として、振り返っておきたい。',
+    C:'<b>この結末について:</b> アレルギー情報はカルテに書いてあった。情報はあったのに、届かなかった。確認の場所を「棚の前」と決めておくことが、再発を防ぐ具体策になる。'
+  },
+  source:'出典テーマ: 医療安全情報 No.226「定数配置薬からのアレルギーがある薬剤の投与」／医療事故情報収集等事業 2024年年報 分析テーマ「定数配置薬」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'d3', sys:0, title:'名前が似た薬',
+  situation:'申し送りの直後。口頭で伝えられた薬の名前が、似た名前の別の薬と紛らわしい場面',
+  minutes:'約5分', partner:'先輩（夜勤リーダー）', psub:'4階病棟 夜勤グループ', avatar:'#4e7d5b', date:'11月16日（日）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'22:30', phase:'夜勤・序盤'},
+      {m:'Dさんの21時の薬、さっき日勤さんから口頭で申し送りがあった分なんだけど', time:'22:30', first:1},
+      {m:'「…スタチン」って聞こえたと思う。薬袋、準備室にあるはず', time:'22:30'}
+    ], choices:[
+      { label:'分かりました。準備室で薬袋を確認してきます', say:'分かりました。準備室で薬袋を確認してきます', time:'22:31', next:'n2' },
+      { label:'聞き取りに自信がないので、申し送りのメモか指示箋も見せてください', say:'すみません、聞き取りに自信がなくて。指示箋か申し送りメモも見せてもらえますか', time:'22:31',
+        steps:[{m:'ああ、指示箋はこっち。口頭だけじゃ危ないよね、ごめん', time:'22:32'}], next:'n3' }
+    ]},
+    n2:{ steps:[
+      {s:'準備室。薬袋は2つ並んでいた。どちらも名前の終わりが「…スタチン」で、最初の数文字だけが違う。片方はDさんの名前、もう片方は隣のベッドの患者さんの名前が書いてある。'},
+      {s:'口頭で聞いた音だけでは、どちらの薬名だったか判別がつかない。'}
+    ], choices:[
+      { label:'患者名がDさんのほうの薬袋を取る。中身は名前で確認できた', say:'（Dさんの名前の薬袋だ。これで合っている）', time:'22:33', next:'n4' },
+      { label:'薬名までは特定できていない。指示箋を取りに戻って照合する', say:'（患者名は合っている。でも薬名そのものを確認できていない。指示箋と照合しよう）', time:'22:33', next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'指示箋を確認した。Dさんの薬は、思っていたほうとは別の「…スタチン」だった。口頭の音だけでは、聞き違えても不思議のない組み合わせだ。'},
+      {s:'薬袋の薬名と指示箋を、指でなぞりながら読み合わせた。'}
+    ], choices:[
+      { label:'指示箋と一致した薬袋を取り、患者名・薬名を声に出して確認してから持っていく', say:'（指示箋と一致。声に出して確認した。持っていこう）', time:'22:35', next:'eA' },
+      { label:'一致したので大丈夫。急いで持っていく', say:'（一致した。早く持っていこう）', time:'22:35', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'投与の直前、薬袋をもう一度見た。薬名の最初の文字が、指示で聞いた音と微妙に違う気がした。'},
+      {s:'――いや、気のせいかもしれない。このまま渡すか、戻って確かめるか。'}
+    ], choices:[
+      { label:'気のせいで済ませず、指示箋のある場所まで戻って照合する', say:'（戻るのは面倒でも、ここで確かめよう）', time:'22:37', next:'n3' },
+      { label:'患者名は合っている。考えすぎだろう、そのまま投与する', say:'（患者名は合っている。考えすぎだ）', time:'22:37', next:'n5' }
+    ]},
+    n5:{ steps:[
+      {c:'23:10', phase:'夜勤・中盤'},
+      {s:'その後、リーダーが指示箋と照合し、Dさんに別の薬が投与されていたことが分かった。Dさんの薬は、隣のベッドの患者さんの薬だった。'}
+    ], choices:[
+      { label:'すぐ医師へ報告し、Dさんの状態観察を強める。記録にも残す', say:'（すぐ医師へ報告。状態観察と記録までが対応だ）', time:'23:12', next:'eB' },
+      { label:'症状は出ていない。朝まで様子を見て、申し送りで伝える', say:'（症状は出ていない。朝の申し送りで伝えよう）', time:'23:12', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'「聞こえた名前」で決めなかった夜', body:'<p>口頭の音だけでは決めず、指示箋と照合してから投与した。Dさんの薬は、最初に思い浮かべたほうとは別の薬だった。</p><p>似た名前の薬は、ベテランでも聞き違える。照合の手間が、そのまま安全になった。</p>' },
+    B:{ title:'取り違えは起きた。でも、隠さなかった', body:'<p>別の薬が投与されたことは事実として残った。ただし、すぐに報告し、状態観察と記録まで行ったことで、影響の拡大は防げた。</p><p>「起きた後どうするか」も、医療安全の一部だということが残った夜だった。</p>' },
+    C:{ title:'様子見の間に、伝えるべき時間が過ぎた', body:'<p>投与された薬が違っていたことは、すぐに共有されるべき情報だった。報告が遅れた分、観察も対応も後手に回った。</p><p>「症状が出ていないから大丈夫」という判断が、いちばん危ない形で当たってしまった。</p>' }
+  },
+  commentary:[
+    '<b>名称が似た薬の聞き違いは、注意力の問題ではなく、音の構造の問題。</b>語尾が同じ薬名同士は、口頭だけでは判別できない組み合わせがある。「聞き取れたつもり」が最も危ない。',
+    '<b>患者名が合っていても、薬名が合っているとは限らない。</b>与薬の確認は「患者・薬剤・用量・用法・時間」のセット。1つ合ったことで残りを省略しない。',
+    '<b>口頭の申し送りは、必ず書かれた指示と照合する。</b>指示箋・メモに戻る手間は、遠回りではなく確認そのもの。戻ることを「面倒」と感じる場面ほど、戻る価値がある。',
+    '<b>直前の「何か違う」という感覚は、止まる理由になる。</b>投与直前は最後の確認地点。気のせいと決めつけず、照合し直す側に倒す。'
+  ],
+  extra:{
+    C:'<b>この結末について:</b> 取り違えの報告は、早いほど患者さんの観察と対応が手厚くできる。「様子を見る」は観察の言葉だが、報告とセットでなければ先送りになる。'
+  },
+  source:'出典テーマ: PMDA 医療安全情報 No.51・No.69「名称類似による薬剤取り違え」（場面のパターンを参考にし、人物・薬名・数値は自作）'
+});
+
+CASES.push({
+  id:'d4', sys:0, title:'インスリンの単位',
+  situation:'夕方の血糖測定後。スライディングスケールで決まったインスリンの単位を、注射器に取る場面',
+  minutes:'約5分', partner:'先輩（日勤）', psub:'4階病棟 夕方グループ', avatar:'#8a6d4e', date:'11月17日（月）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'17:20', phase:'夜勤・入り'},
+      {m:'Eさんの血糖、312だったよ。スケール表だとインスリン6単位だね', time:'17:20', first:1},
+      {m:'夕食前に打っておいてもらえる？ 私、別の患者さんの対応に入るね', time:'17:20'}
+    ], choices:[
+      { label:'分かりました。スケール表を自分でも見てから準備します', say:'分かりました。スケール表を自分でも見てから準備します', time:'17:21', next:'n2' },
+      { label:'6単位ですね。そのまま準備します', say:'6単位ですね。そのまま準備します', time:'17:21', next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'準備室。インスリンのバイアルと注射器の棚。注射器は2種類ある。1つはインスリン専用の、単位目盛りの注射器。もう1つは、mL目盛りのツベルクリン用シリンジ。'},
+      {s:'専用注射器の在庫が、いつもの場所に見当たらない。奥の棚にはあるかもしれないし、ツベルクリン用でも「6単位分」を換算すれば打てなくはない。'}
+    ], choices:[
+      { label:'ツベルクリン用で換算して打つ。0.06mLのはずだ', say:'（専用がないなら換算だ。6単位は0.06mLのはず）', time:'17:23', next:'n4' },
+      { label:'奥の棚と隣の準備室まで、専用注射器を探す', say:'（換算は危ない。まず専用注射器を探そう）', time:'17:23', next:'n3' },
+      { label:'先輩に「専用注射器が見当たらない」と連絡して相談する', say:'先輩、インスリン専用注射器がいつもの場所にないんです。どこか分かりますか', time:'17:23',
+        steps:[{m:'ごめん、奥の棚の補充箱に入れたままだった。そこにあるよ', time:'17:24'}], next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'専用注射器が見つかった。単位目盛りを目で追い、6単位の線まで引く。バイアルの薬剤名と、Eさんの指示をもう一度見比べる。'}
+    ], choices:[
+      { label:'引いた量を声に出し、バイアルと指示を指差し確認してから病室へ', say:'（6単位、薬剤名よし、指示よし。声に出して確認した）', time:'17:26', next:'eA' },
+      { label:'専用注射器だし目盛りは単位そのもの。すぐ病室へ', say:'（専用注射器だから目盛りはそのまま読める。行こう）', time:'17:26', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'ツベルクリン用シリンジに薬液を引いた。目盛りは0.6の位置。――換算は「6単位＝0.06mL」だったはず。引いた量が、10倍になっている。'},
+      {s:'手が止まった。打つ前に気づけるかどうかは、この数秒で決まる。'}
+    ], choices:[
+      { label:'量が合っていない。破棄して、専用注射器を探し直す', say:'（量が合っていない。打ち直しだ。専用を探そう）', time:'17:25', next:'n3' },
+      { label:'目盛りの読み違いかもしれない。そのまま持っていく', say:'（読み違いかもしれない。時間も押しているし、持っていこう）', time:'17:25', next:'n5' }
+    ]},
+    n5:{ steps:[
+      {c:'18:05', phase:'夜勤・入り'},
+      {s:'投与後、Eさんが「なんだか汗が出てきた、手が震える」と訴えた。血糖を測ると58。低血糖だった。投与量が多かったことが、その後の確認で分かった。'}
+    ], choices:[
+      { label:'低血糖の対応をしながら、すぐ医師と先輩へ報告する', say:'（低血糖の対応と報告を同時に。隠さない）', time:'18:06', next:'eB' },
+      { label:'ブドウ糖で回復したし、まず記録だけ済ませて様子を見る', say:'（回復した。記録だけ済ませて様子を見よう）', time:'18:06', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'専用注射器を、探しに行った夜', body:'<p>インスリン専用注射器で6単位を引き、確認してから投与した。Eさんの血糖は、その後ゆっくり下がっていった。</p><p>「換算すれば打てる」は正しい知識のようで、現場では事故の入口になる。専用を探す数分が、この夜の正解だった。</p>' },
+    B:{ title:'低血糖は回復した。報告もできた', body:'<p>過量投与で低血糖になったが、すぐ対応し、医師と先輩へ報告した。Eさんは回復した。</p><p>起きてしまった後の速さは十分だった。問われるのは、シリンジを手に取った時の選択だ。</p>' },
+    C:{ title:'回復したから、で終わらせた夜', body:'<p>低血糖は回復した。でも、過量投与の事実が共有されないまま時間が過ぎ、観察の網も張られないままになった。</p><p>「結果が大丈夫だった」ことと「次も大丈夫」なことは、まったく別だということが残った。</p>' }
+  },
+  commentary:[
+    '<b>インスリンは「単位」で指示され、専用注射器はその単位目盛りで読む設計になっている。</b>mL目盛りのシリンジで換算する行為そのものが、10倍量の事故の入口として繰り返し報告されている。',
+    '<b>「専用が見当たらない」は、止まる理由になる。</b>探す、聞く、取りに行く。どれも数分の手間だが、換算のリスクとは比べものにならない。',
+    '<b>引いた後の「量が合わない」という違和感は、最後のブレーキ。</b>手が止まったら、打ち直す。もったいないのは薬ではなく、患者さんの安全のほうだ。',
+    '<b>低血糖の症状（発汗・手の震え・空腹感）は、投与後の観察ポイント。</b>症状から原因にたどり着くためにも、投与量の記録と報告が要る。'
+  ],
+  extra:{
+    B:'<b>この結末について:</b> 途中で気づいて立て直す分岐は、このケースにも用意されていた（換算に気づいて破棄する選択）。現場でも「気づき直し」は本物の安全装置だ。'
+  },
+  source:'出典テーマ: PMDA 医療安全情報 No.73「インスリン専用注射器の使用について」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+/* ===== ②転倒・転落系 ===== */
+CASES.push({
+  id:'f1', sys:1, title:'消えていたセンサー',
+  situation:'ラウンド中、認知症の患者さんの離床センサーの電源が切れているのに気づく。他のコールも重なる時間帯',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'11月18日（火）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'1:15', phase:'夜勤・深夜帯'},
+      {s:'ラウンド中、Fさんの病室。ベッドサイドの離床センサーのランプが消えている。電源が入っていない。Fさんはよく眠っている。'},
+      {s:'さっき他の患者さんの対応で、この部屋の前を何度か通った。その間ずっと、センサーは切れたままだったのかもしれない。'}
+    ], choices:[
+      { label:'まず電源を入れて、作動を確認する。マットの位置も見直す', say:'（まず電源を入れて、鳴るか確認。マットの位置も見よう）', time:'1:16', next:'n2' },
+      { label:'今は眠っているし、次のラウンドでまとめて確認する', say:'（今は眠っている。次のラウンドでまとめて見よう）', time:'1:16', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'電源を入れた。試しにマットを踏むと、ナースステーションに通知が届くことも確認できた。センサーは正常に戻った。'}
+    ], choices:[
+      { label:'通知まで確認できた。マットの位置と固定も見直しておく', say:'（通知まで確認できた。マットの位置も見直そう）', time:'1:17', next:'n3' },
+      { label:'作動は確認できた。次の業務へ向かう', say:'（作動は確認できた。次へ行こう）', time:'1:17', next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'ちょうどその時、隣の病室からナースコール。もう1件、別の病室からもコールが重なった。'}
+    ], choices:[
+      { label:'コール対応の前に、Fさんのセンサーが入ったことを同僚に一言伝える', say:'Fさんのセンサー、切れてたので入れ直しました。コール対応行ってきます', time:'1:18', next:'n6' },
+      { label:'コールが重なっている。すぐ対応に走る', say:'（コールが重なっている。急ごう）', time:'1:18', next:'n6' }
+    ]},
+    n6:{ steps:[
+      {s:'コール対応が一段落した。申し送りの時間も近い。Fさんのセンサーが「切れていた時間があった」ことは、まだ誰にも伝えていない。'}
+    ], choices:[
+      { label:'「センサーが切れていた時間があった」ことを、記録と申し送りに残す', say:'（切れていた時間があったことを、記録と申し送りに残そう）', time:'1:35', next:'eA' },
+      { label:'センサーは直ったのだから、通常の申し送りだけでいい', say:'（直ったのだから、通常分だけでいいだろう）', time:'1:35', next:'eC' }
+    ]},
+    n4:{ steps:[
+      {c:'1:50', phase:'夜勤・深夜帯'},
+      {m:'ちょっと来て！ Fさんが廊下に出てる。転んではいないけど、1人で歩いてた', time:'1:50', first:1},
+      {s:'Fさんはトイレに行きたかったらしい。センサーが切れたままだったので、離床に誰も気づけなかった。'}
+    ], choices:[
+      { label:'Fさんを安全にベッドへ戻し、センサーを入れて、経緯を記録・申し送る', say:'（まず安全に戻して、センサーを入れる。経緯は記録と申し送りだ）', time:'1:53', next:'eB' },
+      { label:'転ばなかったから大丈夫。センサーだけ入れてラウンドに戻る', say:'（転ばなかったから大丈夫。センサーを入れて戻ろう）', time:'1:53', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'ランプの消えたセンサーに、気づけた夜', body:'<p>電源を入れ直し、作動まで確認した。その夜、Fさんが起きた時にはセンサーが知らせてくれて、スタッフが駆けつけられた。</p><p>「切れていた時間があった」ことも含めて申し送ったので、次の勤務者も同じ目で見られるようになった。</p>' },
+    B:{ title:'転ばなかった。それが救いだった', body:'<p>Fさんは転倒せずに済んだ。センサーを入れ直し、経緯を記録して申し送った。</p><p>ただし、離床に気づけなかった時間があったことは事実。「結果が無事」と「仕組みが働いていた」は、別の話だった。</p>' },
+    C:{ title:'「転ばなかったから」で、閉じた夜', body:'<p>センサーは入れ直した。でも、切れていた経緯は共有されず、なぜ切れていたのかも分からないままになった。</p><p>次の夜、また同じ部屋で同じことが起きても、誰も「前にもあった」とは言えない。それが一番の損失だった。</p>' }
+  },
+  commentary:[
+    '<b>離床センサーは「置いてある」だけでは働かない。</b>電源の入れ忘れは、再発テーマとして名指しされている。ラウンドでランプを見る習慣が、最初の防御になる。',
+    '<b>作動確認は「入れた」ではなく「鳴るか」まで。</b>マットを踏んで通知が届くところまで見ると、コードの抜けや受信側の問題にも気づける。',
+    '<b>コールが重なる時間帯こそ、情報の共有が効く。</b>「センサーを入れ直した」と一言伝えるだけで、チーム全員の目がその部屋に向く。',
+    '<b>転ばなかった出来事も、記録と申し送りの対象。</b>ヒヤリの共有が、次の転倒を防ぐ材料になる。無事だった夜ほど、残す価値がある。'
+  ],
+  source:'出典テーマ: 医療安全情報 No.197「離床センサーの電源入れ忘れ」（再発テーマ）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'f2', sys:1, title:'テーブルにつかまって',
+  situation:'巡視中、患者さんがオーバーテーブルを支えに立ち上がろうとしている場面に出会う',
+  minutes:'約4分', partner:'患者さん Gさん', psub:'病室でのやり取り', avatar:'#6d8a4e', date:'11月19日（水）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'20:40', phase:'夜勤・序盤'},
+      {s:'巡視中、Gさんの病室。Gさんがオーバーテーブルに両手をついて、立ち上がろうとしている。テーブルはキャスター付きで、体重をかけると動きそうだ。'},
+      {s:'Gさんは術後3日目。歩行は「見守り」が条件で、1人で立つのはまだ早い段階。'}
+    ], choices:[
+      { label:'声をかけながら近づき、テーブルの代わりに自分の腕とベッドを支えにして座り直してもらう', say:'Gさん、待ってくださいね。そのテーブル、動いちゃうんです。一緒に座り直しましょう', time:'20:41', next:'n2' },
+      { label:'「危ないですよ」と少し離れた場所から声をかける', say:'Gさん、危ないですよ。座っていてください', time:'20:41', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'Gさんは座り直してくれた。「トイレに行きたくて。呼ぶほどでもないと思って」と言う。'},
+      {s:'テーブルはベッドの足元側に寄せてあった。本来は、つかまらなくていい位置に置く決まりだ。'}
+    ], choices:[
+      { label:'テーブルを定位置に戻し、ナースコールを手の届く場所に置いて「呼んでください」と伝える', say:'（テーブルは定位置に。コールは手元に。呼んでもらう約束も）', time:'20:43', next:'n3' },
+      { label:'座り直してもらえたので、次の巡視へ向かう', say:'（座り直してもらえた。次へ行こう）', time:'20:43', next:'n5' }
+    ]},
+    n3:{ steps:[
+      {m:'悪いね、ありがとう。次は呼ぶよ', time:'20:44', first:1},
+      {s:'Gさんはコールを手に取って、置き場所を確認していた。'}
+    ], choices:[
+      { label:'申し送りに「テーブルにつかまって立とうとしていた」ことを残す', say:'（申し送りに残そう。環境の直し方も含めて）', time:'20:46', next:'eA' },
+      { label:'対応は終わった。このまま夜勤を続ける', say:'（対応は終わった。続けよう）', time:'20:46', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'声をかけた瞬間、Gさんは驚いて体勢を崩した。テーブルが動き、Gさんはベッドサイドに座り込む形になった。幸い、強く打った様子はない。'}
+    ], choices:[
+      { label:'すぐそばに行って状態を確認し、医師へ報告する。経緯も記録する', say:'（状態確認と報告。経緯も記録だ）', time:'20:42', next:'eB' },
+      { label:'打っていないし、自分でベッドに戻れた。様子見でいいだろう', say:'（打っていないし戻れた。様子見でいいだろう）', time:'20:42', next:'eC' }
+    ]},
+    n5:{ steps:[
+      {c:'21:30', phase:'夜勤・中盤'},
+      {s:'次の巡視。Gさんがまたテーブルにつかまって立とうとしていた。今度は同僚が先に気づいて支えたので、転倒はなかった。'},
+      {s:'テーブルの位置も、コールの場所も、さっきのままだった。'}
+    ], choices:[
+      { label:'今度は環境を直し、申し送りにも残す', say:'（今度こそ環境を直して、申し送りに残そう）', time:'21:32', next:'eB' },
+      { label:'同僚が見てくれていた。今回は大丈夫だった', say:'（見てくれていた。今回は大丈夫だった）', time:'21:32', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'支えになるものと、ならないものを分けた夜', body:'<p>Gさんは転ばずに済み、テーブルは定位置に戻り、コールは手元に来た。「呼ぶほどでもない」が「呼んでいい」に変わった。</p><p>患者さんの行動を止めるだけでなく、環境と約束を直したことが、この夜の対応だった。</p>' },
+    B:{ title:'転倒はなかった。でも、同じ場面が繰り返された', body:'<p>結果として転倒は避けられた。ただ、最初に対応した時に環境が直っていれば、2回目のヒヤリはなかったかもしれない。</p><p>「人への声かけ」で終わらせず、「環境を直す」までが転倒予防だということが残った。</p>' },
+    C:{ title:'運の良さに頼った夜', body:'<p>転倒はなかった。それは対応の成果というより、その場に誰かいた偶然だった。</p><p>つかまれば動く物が手の届く場所にある限り、同じ場面は何度でも起きる。残すべきは安堵ではなく、環境の修正と共有だった。</p>' }
+  },
+  commentary:[
+    '<b>オーバーテーブルは「支え」にはならない。</b>キャスター付きで体重をかけると動く。患者さんがつかまりたくなる位置にあること自体が、転倒の条件になる。',
+    '<b>声かけは、近づきながら。</b>離れた場所からの声は、驚かせて体勢を崩すきっかけにもなる。まず近づく、手を添えられる距離に入る。',
+    '<b>「呼ぶほどでもない」を「呼んでいい」に変える。</b>コールを手の届く場所に置く、呼んでいいと明言する。小さな約束が、次の離床の形を変える。',
+    '<b>対応は「人」だけでなく「環境」で仕上げる。</b>テーブルの定位置、コールの位置、申し送り。この3点がそろって、初めて再発予防になる。'
+  ],
+  source:'出典テーマ: 医療安全情報 No.132「オーバーテーブルを支えにした患者の転倒」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'f3', sys:1, title:'初めての夜間トイレ',
+  situation:'眠剤を飲んだ高齢の患者さんが、夜中に初めて1人でトイレへ行こうとする場面',
+  minutes:'約5分', partner:'患者さん Hさん', psub:'病室でのやり取り', avatar:'#8a4e6d', date:'11月20日（木）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'23:55', phase:'夜勤・中盤'},
+      {s:'消灯後のラウンド。Hさん（80代）がベッドに腰かけ、スリッパを探している。今夜、眠剤を飲んでから2時間ほど。'},
+      {s:'Hさんは入院以来、夜間のトイレは毎回コールで呼んで、一緒に行っていた。今夜は呼んでいない。'}
+    ], choices:[
+      { label:'「トイレですか、一緒に行きましょう」と声をかけ、そばについて歩く', say:'Hさん、トイレですか。一緒に行きましょうね', time:'23:56', next:'n2' },
+      { label:'本人が「大丈夫」と言うなら、見守れる距離で様子を見る', say:'（本人が大丈夫と言うなら、見える距離で見ていよう）', time:'23:56', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'トイレまで一緒に歩いた。行きは少しふらついたが、手すりと見守りで問題なかった。帰りはベッドまで送り届けた。'},
+      {m:'いつも呼んでたけど、今夜は眠くて、そのまま起きちゃった', time:'0:05', first:1}
+    ], choices:[
+      { label:'「眠剤の夜は特に呼んでください」と伝え、コールを枕元に置き直す', say:'眠剤を飲んだ夜は、足元がふらつきやすいんです。遠慮なく呼んでくださいね', time:'0:06', next:'n3' },
+      { label:'無事に戻れたので、そのまま消灯に戻る', say:'（無事に戻れた。消灯に戻ろう）', time:'0:06', next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'申し送りのノートに「今夜、眠剤後にコールなしで起きた。一緒に歩行済み。ふらつきあり」と書き残した。'}
+    ], choices:[
+      { label:'夜間のトイレは「見守り付き」を条件として、チームで共有する', say:'（チームで共有して、条件として残そう）', time:'0:10', next:'eA' },
+      { label:'ノートに書いたし、共有は朝でいい', say:'（ノートに書いた。朝でいいだろう）', time:'0:10', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'Hさんは立ち上がったが、2、3歩で大きくふらついた。とっさに駆け寄って支えたので、転倒はしなかった。'},
+      {m:'あれ、なんだか足がふわふわするね', time:'23:58', first:1}
+    ], choices:[
+      { label:'そのまま付き添ってトイレへ行き、帰りも送る。今夜の条件も申し送りに残す', say:'（付き添って行こう。今夜のことは申し送りに残す）', time:'0:00', next:'eB' },
+      { label:'支えられたから大丈夫。このまま見守りを続ける', say:'（支えられた。見守りを続けよう）', time:'0:00', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'「初めての1人歩き」を作らなかった夜', body:'<p>Hさんは転ばず、トイレも済ませられた。眠剤の夜のふらつきは、申し送りでチームの条件として共有された。</p><p>本人の「大丈夫」と、薬の効いている体の状態は、別のもの。その差を埋めるのが見守りだった。</p>' },
+    B:{ title:'ふらつきは見えた。支えも間に合った', body:'<p>転倒はなかった。付き添いに切り替えて、その後は安全に過ごせた。</p><p>ただし最初の判断は、本人の言葉を優先していた。眠剤後のふらつきは、本人が一番感じにくい。次は最初から付き添う側に倒したい。</p>' },
+    C:{ title:'「大丈夫」という言葉に、任せた夜', body:'<p>この夜は転倒しなかった。でも、それは支えが間に合った偶然の上に成り立っていた。</p><p>眠剤・高齢・夜間・初めての1人歩き。条件が重なった時の判断は、言葉ではなく条件で決めるものだった。</p>' }
+  },
+  commentary:[
+    '<b>眠剤の効いている時間帯は、本人の感覚と体の状態がずれる。</b>「大丈夫」という言葉は本心でも、足元はふらついていることがある。判断は言葉ではなく、薬・時間・年齢の条件でする。',
+    '<b>「初めて1人で」は、それ自体がリスクの合図。</b>いつも呼んでいた人が呼ばなかった夜は、眠気で判断が鈍っている可能性を含めて読む。',
+    '<b>付き添いは、転倒の予防であると同時に評価の機会。</b>一緒に歩けば、ふらつきの程度が見える。その評価が、次の夜の条件（見守り付き等）になる。',
+    '<b>夜の出来事は、その夜のうちに条件として共有する。</b>「眠剤後は見守り付きトイレ」という一文が、次の勤務者の判断を速くする。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 年報「療養上の世話」分類（転倒・転落）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'f4', sys:1, title:'ベッド柵の向こう側',
+  situation:'小児病棟。ベッド柵を乗り越えようとする患児と、目を離す用事が重なる場面',
+  minutes:'約4分', partner:'患児のお母さん', psub:'小児病棟 家族グループ', avatar:'#5b8a7a', date:'11月21日（金）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'19:30', phase:'夜勤・序盤'},
+      {s:'小児病棟。4歳の患児Iちゃんが、ベッド柵の上段に足をかけようとしている。お母さんは夕食を取りに、少しだけ病室を離れていた。'},
+      {s:'Iちゃんは元気で、動きたい盛り。ベッド柵は一番上まで上がっている。'}
+    ], choices:[
+      { label:'すぐそばに行き、手を添えてベッドの中に戻ってもらう', say:'Iちゃん、こっちおいで。その柵、登ると落ちちゃうよ', time:'19:31', next:'n2' },
+      { label:'「危ないよ」と入口から声をかける', say:'Iちゃん、危ないよ。登っちゃだめ', time:'19:31', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'Iちゃんはベッドに戻った。お母さんが病室に戻ってきた。'},
+      {m:'すみません、夕食を取りに行っていて。最近ほんとに、柵を登りたがるんです', time:'19:33', first:1}
+    ], choices:[
+      { label:'お母さんと「離れる時は声をかける」約束をし、ベッド周りの環境も一緒に見直す', say:'離れる時は、遠慮なく声をかけてください。ベッドの周りも一緒に見直しましょう', time:'19:35', next:'n3' },
+      { label:'戻ってもらえたので、巡視を続ける', say:'（戻ってもらえた。巡視を続けよう）', time:'19:35', next:'n5' }
+    ]},
+    n3:{ steps:[
+      {s:'ベッドのそばにあった椅子（踏み台になりそうな物）を離し、柵の高さと固定を確かめた。お母さんが離席する時の声かけ先も決まった。'}
+    ], choices:[
+      { label:'申し送りに「柵を乗り越えようとする行動あり」と環境の直し方を残す', say:'（申し送りに残そう。行動と環境、両方だ）', time:'19:38', next:'eA' },
+      { label:'お母さんと話せたので十分。このまま続ける', say:'（話せたし十分だろう）', time:'19:38', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'声に振り向いたIちゃんの足が滑り、ベッドの内側に座り込む形になった。泣き声が上がったが、打った様子はなく、すぐ泣き止んだ。'}
+    ], choices:[
+      { label:'全身の状態を確認し、医師へ報告する。お母さんにも経緯を伝える', say:'（状態確認と報告。お母さんにも経緯を伝えよう）', time:'19:33', next:'eB' },
+      { label:'泣き止んだし、打っていない。様子見でいいだろう', say:'（泣き止んだし打っていない。様子見でいいだろう）', time:'19:33', next:'eC' }
+    ]},
+    n5:{ steps:[
+      {c:'20:15', phase:'夜勤・中盤'},
+      {s:'巡視に戻ると、Iちゃんが椅子をベッドのそばに引き寄せ、その上に立とうとしていた。同僚が気づいて抱き上げたので、転落はなかった。'}
+    ], choices:[
+      { label:'今度は環境を見直し、お母さんとも約束をして、申し送りに残す', say:'（環境と約束と申し送り。今度こそ仕上げよう）', time:'20:17', next:'eB' },
+      { label:'同僚が見ていてくれた。今回は大丈夫だった', say:'（見ていてくれた。今回は大丈夫だった）', time:'20:17', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'柵の高さより、周りの環境だった夜', body:'<p>Iちゃんは転落せず、お母さんとの約束と環境の見直しができた。踏み台になる物は離され、離席時の声かけ先も決まった。</p><p>元気な子どもの行動は止められない。だからこそ、環境と大人の連携で守る形になった。</p>' },
+    B:{ title:'転落はなかった。学びは残った', body:'<p>ヒヤリはあったが、大きな事故にはならなかった。状態の確認と報告、環境の見直しまで行った。</p><p>小児の転落は「一瞬目を離した時」に起きる。今回のヒヤリが、次の配置と声かけを変える材料になる。</p>' },
+    C:{ title:'「泣き止んだから」で済ませた夜', body:'<p>この夜、Iちゃんにけがはなかった。でも、行動のパターンも、環境の問題も、共有されないままになった。</p><p>子どもの行動は繰り返される。情報が残らなければ、毎回「初めてのヒヤリ」として出会うことになる。</p>' }
+  },
+  commentary:[
+    '<b>小児用ベッドの転落は「柵の高さ」だけの問題ではない。</b>踏み台になる椅子や荷物がそばにあると、柵は簡単に越えられる。環境全体で見る。',
+    '<b>付き添いの家族との約束が、見守りの実効性になる。</b>「離れる時は声をかける」先が決まっているだけで、空白の時間が短くなる。家族を責めず、仕組みでつなぐ。',
+    '<b>声かけは、子どもの場合は特に「近づいてから」。</b>離れた場所からの声は振り向かせ、体勢を崩すきっかけになる。まず手を添えられる距離へ。',
+    '<b>行動のパターンは申し送りの財産。</b>「柵を登りたがる」という一文があれば、次の勤務者は環境を先回りで直せる。'
+  ],
+  source:'出典テーマ: 医療安全情報 No.155「小児用ベッドからの転落」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+/* ===== ③チューブ・ルート系 ===== */
+CASES.push({
+  id:'t1', sys:2, title:'交換のタイミング',
+  situation:'カテコラミン持続投与のシリンジ交換の直前。他の患者さんの急変コールが重なる場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'11月22日（土）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'3:05', phase:'夜勤・深夜帯'},
+      {s:'シリンジポンプのアラーム予告「残量わずか」。Jさん（60代・心不全）のカテコラミン持続投与、交換用シリンジは準備済み。'},
+      {m:'Bさんが急に苦しいって言ってる。すぐ来て！', time:'3:05', first:1}
+    ], choices:[
+      { label:'「交換を30秒で終わらせてから行く」と返し、交換を中断なく済ませる', say:'交換を終わらせてすぐ行く。30秒待って', time:'3:05', next:'n2' },
+      { label:'交換は後回しにして、すぐBさんへ行く', say:'すぐ行く！', time:'3:05', next:'n5' },
+      { label:'近くのスタッフに、どちらか一方を頼む', say:'すみません、昇圧剤の交換とBさんのコールが重なりました。どちらかお願いできますか', time:'3:06',
+        steps:[{m:'Bさんのほう行くね。交換は集中してやって', time:'3:06', first:1},{s:'応援が入った。自分は交換に集中できる。'}], next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'交換の段取りを確認する場面。新シリンジは手元にある。切り替えの手順を頭の中でなぞる。'}
+    ], choices:[
+      { label:'旧シリンジを止めてから、新シリンジをゆっくり準備する', say:'（止めてから、ゆっくり準備しよう）', time:'3:07', next:'n5' },
+      { label:'新シリンジを先にセット・プライミングしてから、一瞬で切り替える', say:'（新しいほうを準備し切ってから、一瞬で切り替えよう）', time:'3:07', next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'切り替え完了。モニターの血圧は安定している。投与が止まった時間は、ほとんどなかった。'},
+      {m:'Bさん、落ち着いてきた。ありがとう', time:'3:09', first:1}
+    ], choices:[
+      { label:'交換したことと時刻を記録し、訪室してJさんの状態も確認する', say:'（記録して、Jさんの状態も見に行こう）', time:'3:10', next:'eA' },
+      { label:'記録は後回しにして、休憩に入る', say:'（記録は後でいい。休憩に入ろう）', time:'3:10', next:'eB' }
+    ]},
+    n5:{ steps:[
+      {c:'3:12', phase:'夜勤・深夜帯'},
+      {s:'投与が数分止まった。モニターのアラーム。Jさんの血圧が下がってきた。'}
+    ], choices:[
+      { label:'すぐ再開し、医師へ連絡して経過を報告する', say:'（すぐ再開。医師へ連絡して経過を報告しよう）', time:'3:13', next:'eB' },
+      { label:'数値が戻るまで様子を見る', say:'（数値が戻るまで様子を見よう）', time:'3:13', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'止めない段取りで、回った夜', body:'<p>交換は中断なく終わり、Bさんの対応も応援で回った。記録まで済ませて、Jさんの状態も確認できた。</p><p>「止めない段取り」と「1人で抱えない」が両立した夜だった。</p>' },
+    B:{ title:'中断は起きた。でも、立て直せた', body:'<p>短時間の中断（あるいは記録の後回し）はあったが、再開と報告で大事には至らなかった。</p><p>起きたことを早く共有できた分、観察と対応が後手にならなかった。</p>' },
+    C:{ title:'「様子を見る」が一番長かった夜', body:'<p>投与の中断が長引き、血圧低下が進んだ。様子を見ている間にも、患者さんの体では時間が進んでいた。</p><p>カテコラミンの持続投与では、「止まっている時間」そのものがリスクだということが、重く残った。</p>' }
+  },
+  commentary:[
+    '<b>カテコラミンの持続投与は、「止まっている時間」そのものがリスク。</b>短時間の中断でも血圧低下につながるため、交換は「中断しない段取り」自体がテーマになる。',
+    '<b>交換は「新シリンジを準備し切ってから切り替える」。</b>止めてから準備する順番は、中断時間を長くする。プライミングまで済ませて、一瞬で切り替える。',
+    '<b>急変コールと重なったら、1人で両方を抱えない。</b>応援を呼ぶ判断も、正解筋の1つ。「30秒で終わらせてから行く」のような時間の見通しを伝える返信も、チームを落ち着かせる。',
+    '<b>中断が起きたら、再開 → 医師へ報告 → 記録。</b>数値が戻るまで黙って様子見はしない。戻ったかどうかではなく、中断があった事実を共有する。'
+  ],
+  source:'出典テーマ: 医療安全情報 No.222「カテコラミン製剤の持続投与の中断」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'t2', sys:2, title:'ラインを外す瞬間',
+  situation:'中心静脈カテーテルのルート交換の場面。接続を開放する瞬間の手順判断',
+  minutes:'約5分', partner:'先輩（夜勤リーダー）', psub:'4階病棟 夜勤グループ', avatar:'#4e7d5b', date:'11月23日（日）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'22:10', phase:'夜勤・序盤'},
+      {m:'Kさんの中心静脈カテーテル、輸液ラインの交換をお願いできる？ 交換セットは準備室にあるよ', time:'22:10', first:1},
+      {m:'Kさん、座位でテレビ見てる時間だと思う。体位はそっちで調整して', time:'22:10'}
+    ], choices:[
+      { label:'分かりました。まず体位と手順を確認してから始めます', say:'分かりました。体位と手順を確認してから始めます', time:'22:11', next:'n2' },
+      { label:'分かりました。すぐ交換してきます', say:'分かりました。すぐ交換してきます', time:'22:11', next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'病室。Kさんはベッドに座ってテレビを見ている。ラインを外す瞬間、接続部が開放される。その時、カテーテルの先端は心臓の近くの太い静脈にある。'},
+      {s:'座位のまま外すと、呼吸のタイミングで空気が入り込むリスクがある。手順書の基本は「臥位で、開放時間を最短に」。'}
+    ], choices:[
+      { label:'Kさんに横になってもらい、声をかけながら手早く交換する', say:'Kさん、ラインの交換をします。少しの間、横になってもらえますか', time:'22:13', next:'n3' },
+      { label:'座位のままでも、手早く外せば問題ないはず。そのまま交換する', say:'（手早く外せば大丈夫なはずだ）', time:'22:13', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'Kさんは横になってくれた。接続部を外し、新しいラインに付け替える。開放されていた時間は数秒。空気の混入もなく、交換は終わった。'}
+    ], choices:[
+      { label:'滴下と刺入部の状態を確認し、交換したことを記録・報告する', say:'（滴下と刺入部を見て、記録と報告まで）', time:'22:16', next:'eA' },
+      { label:'交換は終わった。次の業務へ向かう', say:'（終わった。次へ行こう）', time:'22:16', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'座位のまま接続部を外した瞬間、Kさんが大きく息を吸った。その直後、Kさんが「胸が苦しい」と訴えた。顔色が悪くなっていく。'}
+    ], choices:[
+      { label:'すぐラインを閉じ、医師へ緊急連絡。左側臥位などの指示を仰ぎながら対応する', say:'（すぐ閉じて、緊急連絡。対応は指示を仰ぎながら）', time:'22:14', next:'eB' },
+      { label:'一時的なものかもしれない。少し様子を見る', say:'（一時的なものかもしれない。少し様子を見よう）', time:'22:14', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'体位ひとつで、守れた夜', body:'<p>臥位にしてから交換し、開放時間も最短で済んだ。Kさんはその後も落ち着いて過ごした。</p><p>「手早くやれば大丈夫」ではなく、手順の基本（体位・開放時間）を守ることが、そのまま予防になった。</p>' },
+    B:{ title:'異変にすぐ動けた夜', body:'<p>空気塞栓を疑う症状が出たが、すぐラインを閉じ、緊急連絡と対応につなげた。Kさんは大事に至らずに済んだ。</p><p>異変の後の速さは十分だった。振り返るべきは、交換を始める前の体位の判断だ。</p>' },
+    C:{ title:'「一時的なもの」で待った夜', body:'<p>症状は進み、対応は後手に回った。中心静脈カテーテルに関わる異変は、待つほど選択肢が減っていく。</p><p>開放の瞬間の手順と、異変時の初動。その両方が問われた夜だった。</p>' }
+  },
+  commentary:[
+    '<b>中心静脈カテーテルの接続を開放すると、空気が入り込む経路ができる。</b>特に座位では、吸気のタイミングで空気が引き込まれ、空気塞栓のリスクが高まる。',
+    '<b>基本は「臥位で、開放時間を最短に」。</b>体位を整える数十秒は、遠回りではなく手順そのもの。「手早さ」は体位を省略する理由にはならない。',
+    '<b>交換後の確認（滴下・刺入部・患者さんの状態）までが交換作業。</b>付け替えた瞬間で終わりにしない。',
+    '<b>異変時は「様子見」を選ばない。</b>ラインを閉じる、緊急連絡、指示を仰ぐ。空気塞栓が疑われる場面では、初動の速さがそのまま予後に関わる。'
+  ],
+  source:'出典テーマ: PMDA 医療安全情報 No.71「中心静脈カテーテルの空気塞栓」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'t3', sys:2, title:'胃瘻のチューブ',
+  situation:'胃瘻からの栄養剤投与の前。チューブの位置・固定・接続を確認する場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'11月24日（月）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'20:30', phase:'夜勤・序盤'},
+      {m:'Lさんの経管栄養、20時半の分をお願いできる？ 栄養剤は温めてあるよ', time:'20:30', first:1},
+      {m:'Lさん、今日の夕方、体位交換でだいぶ動いたから、チューブの様子も見ておいて', time:'20:30'}
+    ], choices:[
+      { label:'分かりました。投与の前に、チューブの状態から確認します', say:'分かりました。投与の前にチューブの状態から確認します', time:'20:31', next:'n2' },
+      { label:'分かりました。栄養剤を持ってすぐ行きます', say:'分かりました。栄養剤を持ってすぐ行きます', time:'20:31', next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'病室。Lさんの胃瘻チューブ。外部ストッパーの位置を見ると、いつもの目安より少し緩んでいる気がする。固定のテープも端が浮いている。'},
+      {s:'体位交換で動いた時に、チューブが引かれたのかもしれない。このまま栄養剤を入れるか、位置を確認してからにするか。'}
+    ], choices:[
+      { label:'投与を止めて、チューブの長さと固定を確認し直す。必要なら医師へ相談する', say:'（入れる前に止まろう。長さと固定を確認し直す）', time:'20:33', next:'n3' },
+      { label:'少し緩い程度なら大丈夫だろう。そのまま栄養剤をつなぐ', say:'（少し緩い程度だ。大丈夫だろう）', time:'20:33', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'体外に出ているチューブの長さを測ると、前回の記録より長くなっていた。チューブが抜けかけているサインだ。'},
+      {s:'医師に連絡すると「今日は投与を見合わせて、明日確認してから再開」の指示になった。'}
+    ], choices:[
+      { label:'指示どおり今日は見合わせ、固定を直して、経緯を記録・申し送る', say:'（今日は見合わせ。固定を直して、記録と申し送りだ）', time:'20:40', next:'eA' },
+      { label:'見合わせは決まった。固定は明日の日勤に任せる', say:'（見合わせは決まった。固定は明日でいいだろう）', time:'20:40', next:'eB' }
+    ]},
+    n4:{ steps:[
+      {c:'21:15', phase:'夜勤・中盤'},
+      {s:'投与を始めてしばらくして、Lさんが咳き込み、むせ始めた。栄養剤が正しい場所に入っていない可能性がある。'}
+    ], choices:[
+      { label:'すぐ投与を止めて、状態を確認し、医師へ連絡する', say:'（すぐ止めて、状態確認と連絡だ）', time:'21:16', next:'eB' },
+      { label:'むせは一時的なものかもしれない。速度を落として様子を見る', say:'（速度を落として様子を見よう）', time:'21:16', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'入れる前に、止まれた夜', body:'<p>チューブの緩みに気づき、投与前に確認したことで、抜けかけていることが分かった。その日の投与は見合わせになった。</p><p>「始める前の違和感」を拾えたことが、この夜の安全だった。</p>' },
+    B:{ title:'大事には至らなかった夜', body:'<p>異変や指示への対応はできた。患者さんへの大きな影響は避けられた。</p><p>ただ、対応の一部が「起きてから」「次へ回す」になっていた。投与前の確認と、その場での固定の直しが、次の同じ場面を防ぐ。</p>' },
+    C:{ title:'むせを「一時的」で片付けた夜', body:'<p>投与は続き、誤嚥のリスクが高い状態が長引いた。咳き込みやむせは、体からの早い知らせだった。</p><p>チューブの位置に疑問がある時の投与継続は、様子見ではなく先送りになる。</p>' }
+  },
+  commentary:[
+    '<b>胃瘻チューブは、投与のたびに「位置と固定」の確認が要る。</b>体位交換や移乗で引かれて、少しずつ抜けてくることがある。外部ストッパーの緩みや、体外長の変化がサインになる。',
+    '<b>「いつもと違う」は、数値で裏を取る。</b>体外の長さを測って前回記録と比べる。感覚の違和感を、測れる形に変えると判断がぶれない。',
+    '<b>位置に疑問があれば、投与を止めて相談する。</b>栄養剤の投与は待てるが、誤った場所への投与は取り返しがつかない。止める判断は遅すぎることがない。',
+    '<b>投与中の咳き込み・むせは、すぐ止める合図。</b>速度を落として続けるのではなく、止めて、状態を見て、連絡する。'
+  ],
+  source:'出典テーマ: PMDA 医療安全情報 No.72「胃瘻カテーテル」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'t4', sys:2, title:'気になるチューブ',
+  situation:'気管切開の患者さんへの訪室時。カニューレの固定の緩みと体位の変化に気づく場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#8a6d4e', date:'11月25日（火）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'23:20', phase:'夜勤・中盤'},
+      {s:'気管切開のMさんの病室。吸引のために訪室した。カニューレを固定する紐が、いつもより緩んでいる。Mさんの体も、ベッドの端のほうへずれている。'},
+      {s:'呼吸の音はしている。SpO2も大きくは下がっていない。でも、固定の緩みと体位のずれが重なっているのが気になる。'}
+    ], choices:[
+      { label:'吸引の前に、固定の緩み具合とカニューレの位置をしっかり確認する', say:'（吸引の前に、固定と位置を確認しよう）', time:'23:21', next:'n2' },
+      { label:'数値は安定している。まず吸引を済ませてから考える', say:'（数値は安定している。まず吸引だ）', time:'23:21', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'固定紐を確認すると、指が2本以上入るほど緩んでいた。カニューレも、わずかに外側へずれているように見える。'},
+      {s:'このまま体位が動けば、カニューレが抜けたり、違う場所へ入ったりする危険がある。'}
+    ], choices:[
+      { label:'カニューレを支えながら、同僚を呼んで2人で体位と固定を直す。医師にも報告する', say:'Mさんのカニューレの固定が緩んでます。2人で直したいので来てもらえますか', time:'23:23', next:'n3' },
+      { label:'自分で固定紐を締め直して、様子を見る', say:'（自分で締め直せば大丈夫だろう）', time:'23:23', next:'n5' }
+    ]},
+    n3:{ steps:[
+      {s:'2人で体位を整え、カニューレの位置を確認しながら固定を直した。呼吸状態は安定し、SpO2も保たれている。医師へも報告済みだ。'}
+    ], choices:[
+      { label:'固定の状態を記録し、次のラウンドで早めに再確認する', say:'（記録して、次のラウンドは早めに再確認しよう）', time:'23:30', next:'eA' },
+      { label:'直したので安心。このまま夜勤を続ける', say:'（直した。続けよう）', time:'23:30', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'吸引を終えた直後、Mさんが咳き込んで体が大きく動いた。カニューレがずれたようで、呼吸の音が変わり、SpO2が下がり始めた。'}
+    ], choices:[
+      { label:'すぐ応援を呼び、医師へ緊急連絡。カニューレの状態を確認しながら対応する', say:'（応援と緊急連絡。今すぐだ）', time:'23:24', next:'eB' },
+      { label:'まず自分でカニューレを押し戻して、様子を見る', say:'（まず押し戻して、様子を見よう）', time:'23:24', next:'eC' }
+    ]},
+    n5:{ steps:[
+      {c:'0:40', phase:'夜勤・深夜帯'},
+      {s:'締め直したはずの固定が、体位のずれでまた緩んでいた。ラウンドで訪室すると、カニューレがずれ、呼吸状態が悪くなっていた。'}
+    ], choices:[
+      { label:'応援を呼んで医師へ連絡し、対応する。経緯も記録する', say:'（応援と連絡。経緯も記録だ）', time:'0:41', next:'eB' },
+      { label:'今度はしっかり締めた。これで様子を見る', say:'（今度はしっかり締めた。様子を見よう）', time:'0:41', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'緩みを、事故の前に拾えた夜', body:'<p>固定の緩みと体位のずれを、数値が悪くなる前に拾い、2人で直して報告まで済ませた。</p><p>気管切開のカニューレは「抜けてから」では遅い。緩みという早いサインで動けたことが、この夜の安全だった。</p>' },
+    B:{ title:'異変には動けた。でも入口は違った', body:'<p>呼吸状態の悪化には、応援と連絡で対応できた。Mさんは大事に至らずに済んだ。</p><p>ただ、緩みは最初から見えていた。数値が動く前に直す側に立てば、このヒヤリはなかったかもしれない。</p>' },
+    C:{ title:'「様子を見る」が続いてしまった夜', body:'<p>カニューレのずれが進み、対応は後手に回った。ずれたカニューレを自己判断で押し戻す行為も、状態を悪化させかねないものだった。</p><p>気管切開チューブのトラブルは、待つほど危険になる。緩みの段階で人を呼ぶことが、正解だった。</p>' }
+  },
+  commentary:[
+    '<b>気管切開カニューレの逸脱・迷入は、再発防止の提言が出ているテーマ。</b>固定の緩みと体位のずれは、その入口になるサインとして繰り返し指摘されている。',
+    '<b>数値が安定しているうちが、直すチャンス。</b>SpO2が下がってからでは、対応は救命寄りになる。緩みを見た時点で動く。',
+    '<b>固定の直しは、位置の確認とセットで、できれば2人で。</b>1人で紐だけ締め直しても、体位のずれが残ればまた緩む。原因（体位）ごと直す。',
+    '<b>ずれたカニューレを自己判断で押し戻さない。</b>迷入していれば悪化させる。応援と医師への連絡を先にする。'
+  ],
+  source:'出典テーマ: 日本医療安全調査機構「医療事故の再発防止に向けた提言 第4回 気管切開チューブの逸脱・迷入」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+/* ===== ④確認・誤認系 ===== */
+CASES.push({
+  id:'c1', sys:3, title:'同じ名字の患者',
+  situation:'ベッド移動があった日の夜勤。同姓の患者さん2人への与薬が重なる場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'11月26日（水）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'21:00', phase:'夜勤・序盤'},
+      {m:'21時の薬、2人分お願いできる？ 今日ベッド移動があったから、部屋番号が昨日と変わってるよ', time:'21:00', first:1},
+      {m:'2人とも名字が同じ「タナカ」さんだから気をつけて', time:'21:00'}
+    ], choices:[
+      { label:'分かりました。フルネームと生年月日で確認しながら配ります', say:'分かりました。フルネームと生年月日で確認しながら配ります', time:'21:01', next:'n2' },
+      { label:'分かりました。部屋番号順に配ってきます', say:'分かりました。部屋番号順に配ってきます', time:'21:01', next:'n2' }
+    ]},
+    n2:{ steps:[
+      {s:'薬袋を2つ持って病室へ。1人目のタナカさんは12床。もう1人のタナカさんは、今日移動してきた14床のはず。'},
+      {s:'14床のベッドネームを見ると「タナカ」。でも、顔つきが申し送りで聞いた印象と少し違う気がした。移動の直後で、ネームプレートの差し替えが済んでいないのかもしれない。'}
+    ], choices:[
+      { label:'違和感のまま配らず、本人にフルネームと生年月日を名乗ってもらう', say:'確認のために、お名前と生年月日を教えていただけますか', time:'21:04', next:'n3' },
+      { label:'ベッドネームは合っている。考えすぎだろう、そのまま渡す', say:'（ネームは合っている。考えすぎだ）', time:'21:04', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'名乗ってもらったフルネームは、薬袋の患者さんとは別人だった。ベッド移動の情報と、実際の入っているベッドがずれていたのだ。'},
+      {s:'薬は、まだ渡していない。'}
+    ], choices:[
+      { label:'正しいベッドを確認し直し、同僚にも「ベッド情報がずれていた」ことを共有する', say:'（正しいベッドを確認し直そう。ずれていたことはチームにも共有だ）', time:'21:06', next:'eA' },
+      { label:'正しいほうへ配り直せたので、このまま続ける', say:'（配り直せた。続けよう）', time:'21:06', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {c:'21:20', phase:'夜勤・中盤'},
+      {s:'配り終えた後、もう1人のタナカさんの薬が手元に残っていることに気づいた。渡した薬袋の名前と、ベッドの患者さんが食い違っていた可能性がある。'}
+    ], choices:[
+      { label:'すぐ両方のベッドを確認し、医師とリーダーへ報告する', say:'（すぐ確認と報告だ）', time:'21:21', next:'eB' },
+      { label:'飲む前なら大丈夫かもしれない。まず自分で様子を見に行く', say:'（まず自分で様子を見に行こう）', time:'21:21', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'名乗ってもらう一言が、守った夜', body:'<p>ベッドネームだけでは決めず、本人確認をしたことで、渡す前に食い違いに気づけた。</p><p>ベッド移動の日は、表示と実際がずれる日。その前提で確認する習慣が、この夜を守った。</p>' },
+    B:{ title:'誤薬は起きたかもしれない。でも、すぐ動いた', body:'<p>食い違いの可能性に気づき、すぐ確認と報告に動いた。服用前だったため、影響は避けられた。</p><p>気づいた後の速さは十分だった。次は、渡す前の本人確認で止めたい。</p>' },
+    C:{ title:'確認を、自分の中だけで済ませた夜', body:'<p>報告が遅れた分、服用したかどうか、影響があるかの確認も遅れた。</p><p>誤認の可能性は「まず自分で確かめる」ものではなく、「すぐ共有する」もの。順番の違いが、そのままリスクの大きさになった。</p>' }
+  },
+  commentary:[
+    '<b>患者確認は「名字」ではなく、フルネーム＋もう1つの識別子（生年月日など）。</b>同姓の患者さんが同じ病棟にいる時点で、名字だけの確認は確認になっていない。',
+    '<b>ベッドネームや部屋番号は、本人確認の代わりにならない。</b>特にベッド移動の日は、表示の更新が遅れて実際とずれることがある。',
+    '<b>本人に名乗ってもらう確認は、食い違いに強い。</b>こちらが名前を言って「はい」をもらう形より、名乗ってもらう形のほうが、思い込みを挟みにくい。',
+    '<b>誤認の可能性に気づいたら、確認より先に共有の意識を持つ。</b>服用の有無と影響の評価は、医師と一緒に進めるもの。1人で抱えた時間だけ対応が遅れる。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 年報・四半期報告書（患者誤認の共有事例）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'c2', sys:3, title:'口頭指示のメモ',
+  situation:'電話で受けた口頭指示。薬剤名と単位（mg／mL）の聞き取りと復唱の場面',
+  minutes:'約5分', partner:'当直医', psub:'内科 当直グループ', avatar:'#7a6a9e', date:'11月27日（木）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'23:45', phase:'夜勤・中盤'},
+      {s:'ナースステーションに電話。当直医から、Nさんの薬の口頭指示だ。電話の向こうは少しざわついている。'},
+      {s:'「Nさんに、○○を10、静注でお願い」――薬剤名の最後のほうと、単位が聞き取りにくかった。「10mg」だったか「10mL」だったか、自信がない。'}
+    ], choices:[
+      { label:'その場で復唱し、薬剤名と単位を1つずつ確認してからメモに残す', say:'復唱します。薬剤名と単位をもう一度お願いできますか', time:'23:46', next:'n2' },
+      { label:'だいたい聞き取れた。いつもの量の範囲だし、そのまま準備する', say:'（だいたい聞き取れた。いつもの範囲だ）', time:'23:46', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {m:'ごめん、もう一度言うね。薬は○○、量は10mg。バイアルの濃度と合わせて確認して', time:'23:47', first:1},
+      {s:'復唱すると、最初に聞いたつもりの内容と、単位が違っていた。メモに「薬剤名・10mg・静注・指示時刻・指示者」を書き残した。'}
+    ], choices:[
+      { label:'メモをもとに、バイアルの濃度と量を計算し、声に出して確認してから準備する', say:'（メモとバイアルを見比べる。量は声に出して確認）', time:'23:49', next:'n3' },
+      { label:'確認できたので、そのまま準備に入る', say:'（確認できた。準備しよう）', time:'23:49', next:'n3' }
+    ]},
+    n3:{ steps:[
+      {s:'準備した注射薬とメモを並べ、最後にもう一度読み合わせた。量・濃度・患者名、すべて一致している。'}
+    ], choices:[
+      { label:'投与し、口頭指示のメモをカルテに転記する', say:'（投与して、メモはカルテへ転記）', time:'23:52', next:'eA' },
+      { label:'投与する。転記は朝まとめてでいい', say:'（投与しよう。転記は朝でいい）', time:'23:52', next:'eB' }
+    ]},
+    n4:{ steps:[
+      {s:'準備を始めたところで手が止まった。バイアルの濃度表示を見ると、聞き取ったつもりの「10」では、量の計算が合わない気がする。'},
+      {s:'このまま進めるか、電話し直すか。'}
+    ], choices:[
+      { label:'進めず、当直医へ電話し直して復唱・確認する', say:'すみません、確認のためにもう一度。指示の薬剤名と単位を復唱させてください', time:'23:50', next:'n2' },
+      { label:'計算が合うほうの解釈で、そのまま進める', say:'（計算が合うほうで合っているはずだ）', time:'23:50', next:'n5' }
+    ]},
+    n5:{ steps:[
+      {c:'0:30', phase:'夜勤・深夜帯'},
+      {s:'投与後、Nさんの状態が指示の想定と違う経過を見せた。その後の確認で、口頭指示の単位を取り違えていたことが分かった。'}
+    ], choices:[
+      { label:'すぐ医師へ報告し、状態観察を強める。経緯を記録する', say:'（すぐ報告と観察。経緯も記録だ）', time:'0:31', next:'eB' },
+      { label:'経過は落ち着いてきた。朝の申し送りで伝える', say:'（落ち着いてきた。朝伝えよう）', time:'0:31', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'復唱が、聞き違いを止めた夜', body:'<p>復唱してみると、最初に聞いたつもりの単位は違っていた。正しい指示で準備し、投与できた。</p><p>口頭指示は「聞く」だけでは完成しない。「言い返す」までが1セットだということが残った。</p>' },
+    B:{ title:'大きな事故にはならなかった夜', body:'<p>結果として大事には至らなかった（あるいは、途中で気づいて立て直せた）。報告と記録も行った。</p><p>ただし、確認のタイミングは本来もっと早かった。電話を切る前の復唱が、いちばん安い確認だった。</p>' },
+    C:{ title:'「だいたい聞き取れた」が届いた夜', body:'<p>単位の取り違えが、そのまま投与に届いた。聞き取りにくい電話だったことは確かだが、確認し直す手段はあった。</p><p>報告も遅れ、観察と対応が後手になった。口頭指示の危うさが、そのまま形になった夜だった。</p>' }
+  },
+  commentary:[
+    '<b>口頭指示は、復唱して初めて「伝わった」ことになる。</b>特に薬剤名と単位（mg／mL／単位）は、聞き違いがそのまま量の違いになる。電話を切る前の30秒が、いちばん確実な確認の場。',
+    '<b>「聞き取りにくかった」は、確認し直す正当な理由。</b>遠慮して進めるほうが、結果として患者さんにも医師にも負担になる。聞き直しは失礼ではない。',
+    '<b>メモは「薬剤名・量・単位・方法・時刻・指示者」まで書く。</b>記憶は数十分で薄れる。書いたメモが、準備時の照合と、後の転記の材料になる。',
+    '<b>計算が合わない感覚は、止まる合図。</b>バイアルの濃度と指示量が合わない時は、解釈で押し切らず、指示者に戻って確かめる。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 報告書（口頭指示の確認行為テーマ）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'c3', sys:3, title:'採血ラベルの順番',
+  situation:'早朝採血。複数患者さん分のラベルと検体容器が並び、取り違えそうになる場面',
+  minutes:'約4分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'11月28日（金）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'5:40', phase:'夜勤・明け方'},
+      {s:'早朝採血の準備。3人分のラベルと採血容器をトレイに並べた。夜勤の終わりが近く、少し眠気がある。'},
+      {m:'採血、私も半分手伝うよ。ラベル貼った容器、用意できてる？', time:'5:40', first:1}
+    ], choices:[
+      { label:'「1人分ずつ、その場で貼って採る形にしよう」と進め方を決めてから始める', say:'ありがとう。取り違え防止に、1人分ずつ、その場でラベルを貼って採る形にしよう', time:'5:41', next:'n2' },
+      { label:'効率よくいきたい。3人分の容器に先にラベルを貼って並べておく', say:'（先に全部貼って並べれば早い）', time:'5:41', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'1人目の病室。ラベルとリストバンドを見比べ、本人に名乗ってもらってから採血した。容器にはその場でラベルを貼った。'}
+    ], choices:[
+      { label:'2人目も同じ手順で。急がず1人ずつ進める', say:'（2人目も同じ手順でいこう）', time:'5:48', next:'n3' },
+      { label:'残り2人分はまとめて効率化する', say:'（残りはまとめていこう）', time:'5:48', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'3人分が終わった。ラベル・容器・依頼票を並べて最終確認すると、すべて一致していた。'}
+    ], choices:[
+      { label:'検査室へ提出し、実施記録を残す', say:'（提出して、記録まで）', time:'5:55', next:'eA' },
+      { label:'提出する。記録は申し送りの時に', say:'（提出しよう。記録は申し送りで）', time:'5:55', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'並べた容器で採血を進めた。2人目が終わったところで、トレイの容器の並びと、採った順番がずれていたかもしれないことに気づいた。'},
+      {s:'ラベルと中身の対応が、確信を持って言えない。'}
+    ], choices:[
+      { label:'提出を止め、同僚と一緒に経緯を確認する。必要なら採り直しを相談する', say:'（提出を止めて、確認しよう。採り直しも含めて相談だ）', time:'5:52', next:'eB' },
+      { label:'おそらく合っている。印を付けてそのまま提出する', say:'（おそらく合っている。このまま提出しよう）', time:'5:52', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'1人ずつ、が守った朝', body:'<p>ラベルは患者さんのそばで貼り、1人分ずつ完結させる形で進めた。3人分とも、ラベルと検体が一致したまま提出できた。</p><p>眠気のある明け方こそ、手順の形が安全を決める。その形を選べた朝だった。</p>' },
+    B:{ title:'提出前に、止まれた朝', body:'<p>対応がずれた可能性に気づき、提出前に止めて確認できた。採り直しは患者さんの負担になるが、間違った結果で治療が進むより、はるかに小さい。</p><p>「止める」判断ができたことが、この朝の収穫だった。</p>' },
+    C:{ title:'「おそらく合っている」で出した朝', body:'<p>検体は提出された。もし対応がずれていれば、他人の検査結果で治療方針が決まることになる。</p><p>採血の取り違えは、出した後では気づきにくい。だからこそ、出す前の確信が要るのだった。</p>' }
+  },
+  commentary:[
+    '<b>検体ラベルは「患者さんのそばで、その場で貼る」が原則。</b>先に複数人分を貼って並べる形は、並びのずれがそのまま取り違えになる。効率と安全が対立したら、安全の形を選ぶ。',
+    '<b>採血時の本人確認は、リストバンドとラベルの照合＋名乗ってもらう確認。</b>眠気のある時間帯ほど、手順を省略しない形にしておく。',
+    '<b>「対応に確信が持てない」検体は、提出しない。</b>採り直しの負担より、誤った結果で治療が進むリスクのほうが大きい。止めることは、正しい対応の1つ。',
+    '<b>夜勤明けの作業は、ヒューマンエラーが起きやすい条件がそろっている。</b>眠気・時間圧・終了間際の焦り。その前提で、1人ずつ完結させる形が効く。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 年報「検査」分類（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'c4', sys:3, title:'輸血の照合',
+  situation:'夜間に届いた輸血製剤。患者さん・製剤・伝票の三者照合の場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#8a6d4e', date:'11月29日（土）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'22:50', phase:'夜勤・序盤'},
+      {s:'検査室から輸血製剤が届いた。Oさんの赤血球製剤。伝票と製剤バッグが手元にある。'},
+      {m:'Oさんの輸血だね。私も一緒に照合するよ。ベッドサイドでやろう', time:'22:50', first:1}
+    ], choices:[
+      { label:'2人で、伝票・製剤・患者さんの3点を声に出して照合してから始める', say:'ありがとうございます。3点を声に出して照合してから始めましょう', time:'22:51', next:'n2' },
+      { label:'受け取り時に検査室と照合済みのはず。そのまま開始する', say:'（受け取り時に照合済みのはずだ。そのまま始めよう）', time:'22:51', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'ベッドサイド。伝票の血液型と製剤バッグの表示を読み合わせる。「O型 Rh（＋）」――伝票も製剤も同じ。患者さんの血液型も伝票と一致している。'},
+      {s:'最後に、製剤番号を読み合わせたところで、同僚の手が止まった。「この番号、伝票と1桁違わない？」'}
+    ], choices:[
+      { label:'開始を止めて、検査室へ電話し、番号の食い違いを確認する', say:'（止めて、検査室に確認しよう）', time:'22:54', next:'n3' },
+      { label:'血液型は合っている。番号は見間違いだろう、そのまま進める', say:'（血液型は合っている。見間違いだろう）', time:'22:54', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'検査室の確認で、伝票の記載と製剤番号に転記のずれがあったことが分かった。製剤そのものは正しいものと確認が取れた。'},
+      {s:'照合をやり直し、すべて一致させてから、投与を開始した。'}
+    ], choices:[
+      { label:'開始後15分はそばで観察し、状態の変化がないか見る', say:'（開始15分はそばで観察しよう）', time:'23:00', next:'eA' },
+      { label:'開始できたので、次の業務へ向かう', say:'（開始できた。次へ行こう）', time:'23:00', next:'eB' }
+    ]},
+    n4:{ steps:[
+      {c:'23:20', phase:'夜勤・中盤'},
+      {s:'投与を開始してしばらく。Oさんが「背中が痛い、なんだか熱っぽい」と訴えた。輸血の副作用の可能性を考える場面だ。'}
+    ], choices:[
+      { label:'すぐ投与を止めて、状態を確認し、医師と検査室へ連絡する', say:'（すぐ止めて、連絡だ）', time:'23:21', next:'eB' },
+      { label:'輸血ではよくある反応かもしれない。速度を落として様子を見る', say:'（速度を落として様子を見よう）', time:'23:21', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'1桁の違いで、止まれた夜', body:'<p>製剤番号の食い違いで開始を止め、確認を取ってから投与した。開始直後の観察まで含めて、静かに終えられた。</p><p>輸血の照合は「だいたい合っている」では済まない領域。その厳密さが、この夜を守った。</p>' },
+    B:{ title:'異変には動けた夜', body:'<p>副作用を疑う訴えに、投与を止めて連絡する対応はできた。Oさんの状態は、その後落ち着いた。</p><p>ただ、入口の照合で止める余地はあった。「起きてから速い」と「起きる前に止める」は、両方そろって安全になる。</p>' },
+    C:{ title:'様子見の分だけ、遅れた夜', body:'<p>投与は続き、対応は後手に回った。輸血の副作用は、早い段階で止めるかどうかで経過が変わる。</p><p>「よくある反応かもしれない」という解釈が、いちばん危ない形で働いた。</p>' }
+  },
+  commentary:[
+    '<b>輸血の照合は、患者・製剤・伝票の三者を、2人で声に出して行う。</b>血液型だけでなく製剤番号まで。1桁の違いも「見間違い」で済ませず、止めて確認する対象になる。',
+    '<b>照合はベッドサイドで、開始の直前に。</b>受け取り時の確認と、開始直前の確認は別の関門。両方あって初めて機能する。',
+    '<b>開始直後の観察（特に最初の15分）は、副作用の早期発見の場。</b>背部痛・発熱感・呼吸苦などは、すぐ止めて連絡する合図。',
+    '<b>副作用が疑われたら「止める・連絡する」が先。</b>速度を落として様子を見る選択は、輸血では取らない。止めた製剤と伝票は、確認のために保管する。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 年報「輸血」分類（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+/* ===== ⑤連絡・申し送り系 ===== */
+CASES.push({
+  id:'r1', sys:4, title:'深夜のパニック値',
+  situation:'検査室からカリウム高値のパニック値の連絡。担当医は処置中で、連絡がつきにくい場面',
+  minutes:'約5分', partner:'検査室（検査技師）', psub:'検査室からの連絡', avatar:'#6d5b8a', date:'11月30日（日）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'2:30', phase:'夜勤・深夜帯'},
+      {s:'ナースステーションに電話。検査室からだ。Pさんの血液検査で、カリウムがパニック値（著しい高値）だったという連絡。'},
+      {m:'Pさんのカリウム、パニック値です。至急、医師への報告をお願いします。結果はシステムにも上がっています', time:'2:30', first:1}
+    ], choices:[
+      { label:'値と時刻をメモし、すぐ担当医へ連絡を試みる', say:'ありがとうございます。値と時刻をメモしました。すぐ担当医へ連絡します', time:'2:31', next:'n2' },
+      { label:'担当医は処置中のはず。終わるのを待ってから連絡する', say:'（担当医は処置中だ。終わってから連絡しよう）', time:'2:31', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'担当医へ電話したが、処置中で出られない。コールバック待ちの状態になった。'},
+      {s:'パニック値は「連絡を受けた時点」から対応の時間が数えられる。待っている間にも、できることがある。'}
+    ], choices:[
+      { label:'当直医（別の医師）にも並行して連絡し、Pさんの状態（心電図モニター等）を確認しに行く', say:'（担当医を待たず、当直医にも連絡。Pさんの状態も見に行こう）', time:'2:34', next:'n3' },
+      { label:'コールバックを待つ。その間、他の業務を進める', say:'（折り返しを待とう。その間に他の業務だ）', time:'2:34', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {s:'当直医につながり、指示が出た。Pさんのモニターも確認し、状態は落ち着いている。担当医にも経緯が伝わった。'}
+    ], choices:[
+      { label:'指示の対応を行い、「何時に連絡を受け、何時に誰へ報告したか」を記録する', say:'（対応して、時刻の記録まで残そう）', time:'2:40', next:'eA' },
+      { label:'対応は始まった。記録は朝まとめて書く', say:'（対応は始まった。記録は朝でいい）', time:'2:40', next:'eB' }
+    ]},
+    n4:{ steps:[
+      {c:'3:15', phase:'夜勤・深夜帯'},
+      {s:'45分が過ぎた。検査室から再び電話。「医師への報告は済みましたか」との確認だった。報告は、まだできていない。'}
+    ], choices:[
+      { label:'すぐ当直医へ連絡し、遅れた経緯も含めて報告する', say:'（すぐ連絡。遅れた経緯も含めて報告しよう）', time:'3:16', next:'eB' },
+      { label:'担当医の処置が終わりそうな時間だ。もう少しだけ待つ', say:'（もう少しで処置が終わるはずだ）', time:'3:16', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'連絡を「受けた後」が速かった夜', body:'<p>パニック値の連絡を受け、担当医がつかまらない中でも当直医へ並行してつなぎ、対応が始まった。時刻の記録も残した。</p><p>パニック値は、値そのものより「受けてから動くまでの時間」が問われる。その時間を作れた夜だった。</p>' },
+    B:{ title:'対応は始まった。でも、空白の時間があった', body:'<p>遅れはあったが、報告と対応にはつながった。Pさんの状態も確認できた。</p><p>「担当医がつかまらない」は、待つ理由にはならない。並行して別の医師へつなぐ選択肢が、最初からあった。</p>' },
+    C:{ title:'待っている間に、時間だけが進んだ夜', body:'<p>報告が大幅に遅れ、対応の開始も遅れた。パニック値の連絡は、受けた人の手の中で止まっていたことになる。</p><p>連絡を受けた後の対応漏れは、繰り返しテーマ化されている。「受けた＝終わり」ではないことが、重く残った。</p>' }
+  },
+  commentary:[
+    '<b>パニック値は「連絡を受けた後の対応」までがセット。</b>検査室からの連絡は、対応の開始の合図。受けた時刻から、報告までの時間がそのままリスクになる。',
+    '<b>担当医につながらない時は、並行して当直医へ。</b>1人の医師を待ち続ける形は、組織の形として弱い。「誰にでもいいから医師につなぐ」が先で、担当医への共有は後からでもできる。',
+    '<b>待つ間にもできることがある。</b>患者さんの状態確認（モニター・症状）は、指示の前でもできる。報告の材料にもなる。',
+    '<b>時刻の記録（受信・報告・対応開始）が、振り返りを可能にする。</b>「何時に何をしたか」が残れば、遅れた場所が特定でき、次の仕組み直しにつながる。'
+  ],
+  source:'出典テーマ: 医療安全情報 No.236「パニック値の連絡を受けた後の対応漏れ」（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'r2', sys:4, title:'「様子を見て」の申し送り',
+  situation:'日勤から「熱は様子を見て」と申し送られた患者さんの、夜間の状態変化に気づく場面',
+  minutes:'約5分', partner:'先輩（日勤）', psub:'申し送りの記録から', avatar:'#5b7ba6', date:'12月1日（月）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'21:30', phase:'夜勤・序盤'},
+      {s:'申し送りノート。Qさんについて、日勤からの一文が目に入った。「38度台の熱あり。様子を見て」。'},
+      {s:'「様子を見て」の中身――何を、どのくらいの間隔で、どうなったら連絡するか――は書かれていない。'}
+    ], choices:[
+      { label:'様子見の中身を自分で決める。検温の間隔と、連絡する目安（呼吸・意識・血圧）を決めてから夜勤に入る', say:'（様子見の中身を決めよう。間隔と、連絡の目安だ）', time:'21:32', next:'n2' },
+      { label:'申し送りどおり様子を見る。通常のラウンドで十分だろう', say:'（通常のラウンドで見ていればいいだろう）', time:'21:32', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {c:'23:40', phase:'夜勤・中盤'},
+      {s:'決めた間隔で検温。38.8度。さっきより上がっている。呼吸も少し速く、受け答えがいつもよりぼんやりしている気がする。'}
+    ], choices:[
+      { label:'決めた目安に触れている。当直医へ状態を報告する', say:'（目安に触れた。報告しよう）', time:'23:41', next:'n3' },
+      { label:'熱だけなら、もう1回様子を見てから判断する', say:'（もう1回見てからでも遅くない）', time:'23:41', next:'n5' }
+    ]},
+    n3:{ steps:[
+      {s:'報告を受けた当直医が訪室し、追加の検査と点滴の指示が出た。状態変化の早い段階で対応が始まった。'}
+    ], choices:[
+      { label:'対応を続け、「様子見の目安を決めていた」ことも含めて記録・申し送る', say:'（目安を決めていたことも含めて残そう）', time:'23:55', next:'eA' },
+      { label:'対応が始まったので、あとは通常の夜勤に戻る', say:'（対応は始まった。戻ろう）', time:'23:55', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {c:'1:20', phase:'夜勤・深夜帯'},
+      {s:'ラウンドで訪室。Qさんの呼吸が明らかに速く、呼びかけへの反応も鈍い。熱は39.5度。状態が進んでいた。'}
+    ], choices:[
+      { label:'すぐ当直医へ連絡し、状態を報告する。応援も呼ぶ', say:'（すぐ連絡と応援だ）', time:'1:21', next:'eB' },
+      { label:'まず水分を促して、もう少し様子を見る', say:'（まず水分を促して様子を見よう）', time:'1:21', next:'eC' }
+    ]},
+    n5:{ steps:[
+      {c:'0:30', phase:'夜勤・深夜帯'},
+      {s:'次の検温。39.4度。呼吸はさらに速く、意識もはっきりしない。さっきの「ぼんやり」が、明確な変化になっていた。'}
+    ], choices:[
+      { label:'すぐ当直医へ連絡し、応援を呼んで対応する', say:'（すぐ連絡と応援だ）', time:'0:31', next:'eB' },
+      { label:'解熱剤の指示があったはず。それを使ってから連絡する', say:'（先に解熱剤を使ってから連絡しよう）', time:'0:31', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'「様子見」を、自分の条件に変えた夜', body:'<p>「様子を見て」をそのまま受け取らず、見る間隔と連絡の目安を決めていたので、変化の早い段階で報告できた。</p><p>申し送りの曖昧さを、受ける側の設計で埋めた夜だった。</p>' },
+    B:{ title:'変化には気づけた。入口が遅かっただけ', body:'<p>状態の悪化には気づき、連絡と対応につなげた。Qさんは大事に至らずに済んだ。</p><p>ただし、気づくまでの間隔は「様子見」の曖昧さに引っ張られていた。目安を先に決める形があれば、もう1段階早く動けた。</p>' },
+    C:{ title:'様子を見ている間に、状態が進んだ夜', body:'<p>「様子を見て」の言葉のまま時間が過ぎ、対応は後手に回った。</p><p>様子見は「何もしない」ことではない。見る頻度と、動く条件が決まっていない様子見は、先送りと同じ形になる。</p>' }
+  },
+  commentary:[
+    '<b>「様子を見て」は、内容が決まって初めて指示になる。</b>何を（熱・呼吸・意識・血圧）、どの間隔で見て、どうなったら連絡するか。申し送りに無ければ、受ける側が決める。',
+    '<b>熱そのものより、呼吸と意識の変化が重い。</b>発熱患者さんの状態変化は、呼吸数の増加と意識のぼんやりから始まることが多い。決めた目安にこの2つを入れておく。',
+    '<b>「さっきと違う」という比較が、変化の検出器。</b>間隔を決めた観察は、比較の材料を作る。不定期の観察では、変化は「いつの間にか」になる。',
+    '<b>申し送りは、曖昧な点を受け手が埋める前提で聞く。</b>「様子見の中身」をその場で確認・決定する習慣が、夜間の後手を防ぐ。'
+  ],
+  source:'出典テーマ: 医療事故情報収集等事業 報告書（申し送り・観察の共有事例）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'r3', sys:4, title:'最初の急変コール',
+  situation:'訪室で意識レベルの変化を発見。応援要請と初期対応の順番を判断する場面',
+  minutes:'約5分', partner:'同僚（夜勤）', psub:'4階病棟 夜勤グループ', avatar:'#4e6d8a', date:'12月2日（火）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'3:40', phase:'夜勤・深夜帯'},
+      {s:'ラウンドでRさんの病室へ。呼びかけへの反応が、さっきのラウンドと明らかに違う。声をかけても目を開けず、肩を叩いてやっと小さく反応する程度だ。'},
+      {s:'呼吸は速くて浅い。手が少し冷たい。――これは、いつもの眠りではない。'}
+    ], choices:[
+      { label:'大声で応援を呼びながら、その場で呼吸と脈の確認を始める', say:'誰か来てください！ Rさんの意識がおかしいです', time:'3:41', next:'n2' },
+      { label:'まずナースステーションに戻って、同僚と医師に連絡する', say:'（ステーションに戻って連絡しよう）', time:'3:41', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {s:'同僚が駆けつけた。1人は医師への連絡と救急カートの手配、もう1人はモニター装着。自分はそばで状態を見続ける形になった。'},
+      {m:'医師に連絡ついた。すぐ来るって。バイタル、測り直そう', time:'3:44', first:1}
+    ], choices:[
+      { label:'変化の経緯（いつから・どう変わったか）を、到着した医師にすぐ伝えられるよう整理する', say:'（経緯を整理しておこう。いつもの状態との違いだ）', time:'3:45', next:'n3' },
+      { label:'人が集まったので、自分は他の患者さんのコール対応に戻る', say:'（人が集まった。コール対応に戻ろう）', time:'3:45', next:'n5' }
+    ]},
+    n3:{ steps:[
+      {s:'医師が到着し、経緯を伝えて検査と処置が始まった。発見から処置開始まで、空白の時間はなかった。'}
+    ], choices:[
+      { label:'対応を続け、発見時刻と経緯を記録に残す', say:'（発見時刻と経緯を記録に）', time:'3:55', next:'eA' },
+      { label:'処置が始まったので、記録は落ち着いてから', say:'（記録は落ち着いてから）', time:'3:55', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {s:'ステーションで連絡を済ませ、数分後に同僚と病室へ戻った。Rさんの呼吸はさらに浅くなっていた。そこから応援と処置が始まった。'}
+    ], choices:[
+      { label:'医師へ経緯を報告し、処置に加わる。発見時の状態も正確に伝える', say:'（経緯を正確に伝えよう）', time:'3:50', next:'eB' },
+      { label:'処置が始まったので、自分は記録に回る', say:'（記録に回ろう）', time:'3:50', next:'eB' }
+    ]},
+    n5:{ steps:[
+      {s:'コール対応から戻ると、処置は進んでいた。ただ、最初に状態を見た自分しか知らない「さっきとの違い」が、チームに十分伝わっていなかった。'}
+    ], choices:[
+      { label:'今からでも、発見時の状態と経緯を医師とチームに伝える', say:'（今からでも経緯を伝えよう）', time:'3:52', next:'eB' },
+      { label:'処置は専門の人が見ている。口を出す場面ではない', say:'（処置は任せよう）', time:'3:52', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'その場で呼べた夜', body:'<p>発見した場所で応援を呼び、そのまま初期対応と情報の引き継ぎまでつながった。Rさんへの処置は早く始まった。</p><p>急変の初動は「離れない・呼ぶ・見続ける」。その形を作れた夜だった。</p>' },
+    B:{ title:'対応は回った。初動に課題が残った', body:'<p>処置は始まり、経緯も最終的には伝わった。Rさんは大事に至らずに済んだ。</p><p>ただし、発見からの数分に空白（あるいは情報の滞留）があった。急変では、その数分が一番重い。</p>' },
+    C:{ title:'最初に見た人の情報が、届かなかった夜', body:'<p>処置自体は進んだが、「いつもの状態との違い」という、発見者だけが持つ情報が活かされなかった。</p><p>急変対応は人の数ではなく、情報のつながりで決まる部分が大きい。そのことが残った。</p>' }
+  },
+  commentary:[
+    '<b>急変の発見時は「その場で呼ぶ」が原則。</b>ステーションに戻る時間は、患者さんが1人になる時間になる。大声やコールで人を呼び、自分はそばで状態を見続ける。',
+    '<b>初期対応の分担は「見る人・呼ぶ人・持ってくる人」。</b>全員が同じことをしない形が、空白のない対応になる。発見者は「見続ける人」に残る価値が高い。',
+    '<b>「いつもの状態との違い」は、発見者だけが持つ情報。</b>意識・呼吸・皮膚の感じ。数値になる前の変化こそ、医師の判断材料になる。必ず言葉にして渡す。',
+    '<b>時刻と経緯の記録が、後の検証と学習を可能にする。</b>発見時刻・連絡時刻・処置開始。この3点だけでも残す価値がある。'
+  ],
+  source:'出典テーマ: 日本医療安全調査機構「医療事故の再発防止に向けた提言」（急変対応）（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+CASES.push({
+  id:'r4', sys:4, title:'医師への報告の組み立て',
+  situation:'状態変化を医師へ電話報告する場面。伝える情報の取捨選択（SBAR）の判断',
+  minutes:'約5分', partner:'当直医', psub:'内科 当直グループ', avatar:'#7a6a9e', date:'12月3日（水）',
+  start:'n1',
+  nodes:{
+    n1:{ steps:[
+      {c:'1:05', phase:'夜勤・深夜帯'},
+      {s:'Sさんの状態が変わってきた。熱が上がり、呼吸が速く、血圧は少し下がっている。尿量も減っている。当直医へ電話報告する場面だ。'},
+      {s:'伝えたいことは多い。でも、深夜の電話で長く話せば、肝心な点が埋もれる。'}
+    ], choices:[
+      { label:'かける前に、伝える順番を頭の中で組み立てる（誰の・何が・今どう・何をしてほしいか）', say:'（順番を決めてからかけよう。誰の、何が、今どう、何をしてほしいか）', time:'1:06', next:'n2' },
+      { label:'とにかく早くかける。思いついた順に伝える', say:'（とにかく早くかけよう）', time:'1:06', next:'n4' }
+    ]},
+    n2:{ steps:[
+      {m:'はい、当直医です', time:'1:07', first:1}
+    ], choices:[
+      { label:'「Sさん、術後2日目です。熱が39度に上がり、呼吸28回、血圧が下がってきました。尿量も減っています。敗血症が心配です。診察と指示をお願いします」', say:'Sさん、術後2日目です。熱が39度に上がり、呼吸28回、血圧が下がってきました。尿量も減っています。敗血症が心配で、診察と指示をお願いします', time:'1:08', next:'n3' },
+      { label:'「Sさんが熱を出していまして、様子が少しおかしいんです。どうしましょう」', say:'Sさんが熱を出していまして、様子が少しおかしいんです。どうしましょう', time:'1:08', next:'n4' }
+    ]},
+    n3:{ steps:[
+      {m:'分かった。まず採血と点滴の指示を出すから準備して。15分後に訪室する', time:'1:09'},
+      {s:'報告は短く終わり、指示は具体的になった。自分の「心配」の根拠（呼吸・血圧・尿量）が伝わったからだ。'}
+    ], choices:[
+      { label:'指示を復唱して確認し、すぐ準備に入る。報告内容は記録にも残す', say:'復唱します。採血と点滴の準備ですね。すぐ入ります', time:'1:10', next:'eA' },
+      { label:'指示を受けた。そのまま準備に入る', say:'（準備に入ろう）', time:'1:10', next:'eA' }
+    ]},
+    n4:{ steps:[
+      {m:'えっと…で、今いちばん問題なのは何？ 数値は？', time:'1:09', first:1},
+      {s:'聞き返しが続いた。伝え直している間に時間が過ぎ、指示が出るのも遅くなった。Sさんの状態は、その間も変わり続けている。'}
+    ], choices:[
+      { label:'仕切り直して、数値と変化と「してほしいこと」を順番に伝え直す', say:'伝え直します。Sさん、術後2日目。熱39度、呼吸28回、血圧が下がってきて、尿量が減っています。診察と指示をお願いします', time:'1:12', next:'eB' },
+      { label:'聞かれたことに答えていけば、そのうち伝わるだろう', say:'（聞かれたことに答えていこう）', time:'1:12', next:'eC' }
+    ]},
+    eA:{ending:'A'}, eB:{ending:'B'}, eC:{ending:'C'}
+  },
+  endings:{
+    A:{ title:'報告が、そのまま指示になった夜', body:'<p>状態・数値・自分の見立て・してほしいことが順番に伝わり、医師の判断と指示がすぐに出た。</p><p>報告は「情報を渡す作業」ではなく「判断してもらうための組み立て」だということが形になった。</p>' },
+    B:{ title:'伝え直して、届いた夜', body:'<p>最初の報告は埋もれたが、仕切り直して数値と変化を順番に伝えたことで、指示につながった。</p><p>報告は途中で直せる。気づいた時点で組み立て直すことが、患者さんの時間を取り戻す。</p>' },
+    C:{ title:'情報はあったのに、届かなかった夜', body:'<p>数値も変化も、観察した側にはあった。でも組み立てがないままでは、医師の判断材料にならなかった。</p><p>「見ているのに伝わらない」は、医療安全では「見ていない」ことに近くなる。そのことが残った。</p>' }
+  },
+  commentary:[
+    '<b>報告の型はSBAR（状況・背景・評価・提案）。</b>誰の話か、今どうなっているか、背景、自分はどう見ているか、何をしてほしいか。この順番が、聞き手の判断を速くする。',
+    '<b>「様子がおかしい」を、数値と変化に翻訳する。</b>熱・呼吸数・血圧・尿量・意識。「さっきと比べてどう変わったか」が入ると、緊急性が正確に伝わる。',
+    '<b>自分の見立て（心配の根拠）を添える。</b>「敗血症が心配です」の一言と、その根拠になる数値がそろうと、医師は優先順位を付けやすくなる。',
+    '<b>報告は、途中で組み立て直せる。</b>埋もれたと感じたら、仕切り直して順番に伝え直す。長く話すことより、順番が効く。'
+  ],
+  extra:{
+    A:'<b>この結末について:</b> 報告がうまくいくかどうかは、電話をかける前の30秒でほぼ決まる。数値を手元にそろえ、順番を決めてからかける習慣が、そのまま患者さんの時間になる。'
+  },
+  source:'出典テーマ: 医療安全情報 No.236 ほか「連絡・報告」テーマ群／SBAR（場面のパターンを参考にし、人物・数値は自作）'
+});
+
+
+
+const FAST = new URLSearchParams(location.search).has('fast');
+const chat = document.getElementById('chat');
+const sheet = document.getElementById('sheet');
+const choicesBox = document.getElementById('choices');
+const clockEl = document.getElementById('clock');
+const phaseEl = document.getElementById('phase');
+const AVATAR = '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4" fill="#dbe7f5"/><path d="M3.5 21 C3.5 15.8 7.3 13 12 13 C16.7 13 20.5 15.8 20.5 21 Z" fill="#dbe7f5"/></svg>';
+const PKEY = 'incident_game_progress_v1';
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch(e){ progress = {}; }
+function saveProgress(){ try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e){} }
+
+const wait = ms => new Promise(r => setTimeout(r, FAST ? Math.min(ms, 30) : ms));
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+
+let cur = null; /* 現在のケース */
+function avatarHTML(){ return '<div class="avatar" style="background:'+(cur.avatar||'#5b7ba6')+'">'+AVATAR+'</div>'; }
+function spacerHTML(){ return '<div style="width:38px;flex:0 0 38px;margin-right:7px"></div>'; }
+
+function addDatePill(t){
+  const d = document.createElement('div'); d.className='datepill';
+  d.innerHTML = '<span>'+t+'</span>'; chat.appendChild(d); scrollDown();
+}
+function addScene(text){
+  const d = document.createElement('div'); d.className='scene';
+  d.innerHTML = '<span class="tag">SCENE</span>' + text;
+  chat.appendChild(d); scrollDown();
+}
+async function otherSay(text, time, first){
+  if(first){
+    const n = document.createElement('div'); n.className='pname'; n.textContent = cur.partner; chat.appendChild(n);
+  }
+  const r = document.createElement('div'); r.className='row other';
+  r.innerHTML = (first ? avatarHTML() : spacerHTML()) + '<div class="typing"><i></i><i></i><i></i></div>';
+  chat.appendChild(r); scrollDown();
+  await wait(650 + Math.random()*450);
+  r.querySelector('.typing').outerHTML = '<div class="bubble">'+text+'</div><div class="meta">'+(time||'')+'</div>';
+  scrollDown();
+}
+function addMe(text, time){
+  const r = document.createElement('div'); r.className='row me';
+  r.innerHTML = '<div class="meta">既読<br>'+(time||'')+'</div><div class="bubble">'+text+'</div>';
+  chat.appendChild(r); scrollDown();
+}
+async function runSteps(steps){
+  if(!steps) return;
+  for(const st of steps){
+    if(st.c){ clockEl.textContent = st.c; if(st.phase) phaseEl.textContent = st.phase; }
+    else if(st.s){ addScene(st.s); await wait(450); }
+    else if(st.m){ await otherSay(st.m, st.time, st.first); }
+    else if(st.me){ addMe(st.me, st.time); await wait(250); }
+  }
+}
+function ask(choices){
+  return new Promise(resolve => {
+    choicesBox.innerHTML = '';
+    choices.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'choice'; b.textContent = c.label;
+      b.onclick = () => { sheet.style.display='none'; resolve(c); };
+      choicesBox.appendChild(b);
+    });
+    sheet.style.display = 'block'; scrollDown();
+  });
+}
+
+const KIND = { A:'ENDING ― 回避', B:'ENDING ― ヒヤリで済んだ', C:'ENDING ― インシデント発生' };
+let currentEnding = null;
+function showEnding(key){
+  currentEnding = key;
+  const e = cur.endings[key];
+  if(!progress[cur.id]) progress[cur.id] = [];
+  if(!progress[cur.id].includes(key)){ progress[cur.id].push(key); saveProgress(); }
+  const band = document.getElementById('endBand');
+  band.className = 'band ' + key;
+  document.getElementById('endKind').textContent = KIND[key];
+  document.getElementById('endTitle').textContent = e.title;
+  document.getElementById('endBody').innerHTML = e.body;
+  sheet.style.display = 'none';
+  show('ending');
+  document.getElementById('ending').scrollTop = 0;
+}
+function showCommentary(){
+  let html = '<ol>';
+  cur.commentary.forEach(p => { html += '<li>'+p+'</li>'; });
+  html += '</ol>';
+  if(cur.extra && cur.extra[currentEnding]) html += '<p>'+cur.extra[currentEnding]+'</p>';
+  html += '<p class="src">'+cur.source+'</p>';
+  html += '<p class="note2">実際の対応は自施設の手順・指示に従ってください。</p>';
+  document.getElementById('comBody').innerHTML = html;
+  show('commentary');
+  document.getElementById('commentary').scrollTop = 0;
+}
+
+async function playNode(nodeId){
+  const node = cur.nodes[nodeId];
+  if(!node) return;
+  if(node.ending){ showEnding(node.ending); return; }
+  await runSteps(node.steps);
+  if(node.endingAfter){ showEnding(node.endingAfter); return; }
+  const c = await ask(node.choices);
+  addMe(c.say || c.label, c.time || '');
+  await runSteps(c.steps);
+  await wait(250);
+  playNode(c.next);
+}
+
+function startCase(cs){
+  cur = cs;
+  document.getElementById('hdrName').textContent = cs.partner;
+  document.getElementById('hdrSub').textContent = cs.psub;
+  hideAll();
+  chat.innerHTML = '';
+  clockEl.textContent = '--:--'; phaseEl.textContent = '夜勤';
+  addDatePill(cs.date);
+  playNode(cs.start);
+}
+
+/* ===== 画面遷移 ===== */
+const SCREENS = ['title','howto','sysSel','caseSel','ending','commentary'];
+function hideAll(){ SCREENS.forEach(id => document.getElementById(id).classList.remove('on')); }
+function show(id){ hideAll(); document.getElementById(id).classList.add('on'); }
+
+function chipsHTML(cs){
+  const got = progress[cs.id] || [];
+  return '<span class="chips">' + ['A','B','C'].filter(k => cs.endings[k]).map(k =>
+    '<span class="chip '+(got.includes(k)?k:'')+'">'+k+'</span>').join('') + '</span>';
+}
+function renderTitleProg(){
+  let cases = 0, ends = 0, totalEnds = 0;
+  CASES.forEach(cs => {
+    const got = progress[cs.id] || [];
+    if(got.length) cases++;
+    ends += got.length;
+    totalEnds += Object.keys(cs.endings).length;
+  });
+  document.getElementById('titleProg').textContent =
+    '進捗: 結末に到達したケース ' + cases + ' / ' + CASES.length + '　・　見た結末 ' + ends + ' / ' + totalEnds;
+}
+function renderSystems(){
+  const box = document.getElementById('sysList'); box.innerHTML = '';
+  SYSTEMS.forEach((s, i) => {
+    const list = CASES.filter(cs => cs.sys === i);
+    const done = list.filter(cs => (progress[cs.id]||[]).length).length;
+    const b = document.createElement('button'); b.className = 'syscard';
+    b.innerHTML = '<div class="t">' + (i+1) + '. ' + s.name + '</div><div class="d">' + s.desc +
+      '</div><div class="p">ケース ' + list.length + ' 本 ・ 結末に到達 ' + done + ' / ' + list.length + '</div>';
+    b.onclick = () => renderCases(i);
+    box.appendChild(b);
+  });
+  show('sysSel');
+}
+let curSys = 0;
+function renderCases(sysIdx){
+  curSys = sysIdx;
+  document.getElementById('caseSelTitle').textContent = SYSTEMS[sysIdx].name;
+  document.getElementById('caseSelSub').textContent = SYSTEMS[sysIdx].desc;
+  const box = document.getElementById('caseList'); box.innerHTML = '';
+  CASES.filter(cs => cs.sys === sysIdx).forEach((cs, i) => {
+    const b = document.createElement('button'); b.className = 'casecard';
+    b.innerHTML = '<div class="no">CASE ' + (i+1) + ' ・ ' + cs.minutes + '</div><div class="t">' + cs.title + chipsHTML(cs) +
+      '</div><div class="d">' + cs.situation + '</div>';
+    b.onclick = () => startCase(cs);
+    box.appendChild(b);
+  });
+  show('caseSel');
+  document.getElementById('caseSel').scrollTop = 0;
+}
+
+document.getElementById('startBtn').onclick = renderSystems;
+document.getElementById('howtoBtn').onclick = () => show('howto');
+document.getElementById('howtoBack').onclick = () => { renderTitleProg(); show('title'); };
+document.getElementById('sysBack').onclick = () => { renderTitleProg(); show('title'); };
+document.getElementById('caseBack').onclick = renderSystems;
+document.getElementById('hdrBack').onclick = () => renderCases(cur ? cur.sys : 0);
+document.getElementById('toCommentary').onclick = showCommentary;
+document.getElementById('retryFromEnd').onclick = () => startCase(cur);
+document.getElementById('retryFromCom').onclick = () => startCase(cur);
+document.getElementById('listFromEnd').onclick = () => renderCases(cur.sys);
+document.getElementById('listFromCom').onclick = () => renderCases(cur.sys);
+renderTitleProg();
+</script>
+</body>
+</html>

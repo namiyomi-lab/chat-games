@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>災害サバイバル ― 選択ゲーム（製品版・全15ケース）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { background:#111; }
+  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; color:#fff; }
+  .phone { width:390px; height:844px; margin:0 auto; position:relative; overflow:hidden; background:#17140f; }
+  @media (max-width:430px){ .phone{ width:100vw; height:100dvh; } }
+  .photo { position:absolute; inset:0; background:#17140f; }
+  .photo img { width:100%; height:100%; object-fit:cover; object-position:center 30%; transition:filter .8s; }
+  .photo.dim img { filter:brightness(.45) saturate(.7); }
+  .photo.smoke img { filter:brightness(.3) saturate(.45) blur(1px); }
+  .shade { position:absolute; inset:0; background:linear-gradient(to bottom, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 44%, rgba(0,0,0,.9) 76%, rgba(0,0,0,.97) 100%); pointer-events:none; }
+  .topbar { position:absolute; top:0; left:0; right:0; padding:18px 20px 0; display:flex; justify-content:space-between; align-items:flex-start; }
+  .case { font-size:13px; letter-spacing:.14em; color:#ffb37a; font-weight:700; }
+  .case small { display:block; color:#e8e2d9; font-size:11px; letter-spacing:.08em; margin-top:3px; font-weight:400; }
+  .timer { text-align:right; }
+  .timer .num { font-size:30px; font-weight:800; color:#ff5a3c; line-height:1; font-variant-numeric:tabular-nums; }
+  .timer .lbl { font-size:11px; color:#e8e2d9; letter-spacing:.1em; margin-top:3px; }
+  .timerbar { position:absolute; top:86px; left:20px; right:20px; height:5px; background:rgba(255,255,255,.22); border-radius:3px; overflow:hidden; }
+  .timerbar i { display:block; height:100%; width:100%; background:#ff5a3c; border-radius:3px; }
+  .bottom { position:absolute; left:0; right:0; bottom:0; padding:0 20px 26px; max-height:82%; overflow-y:auto; }
+  .scene { font-size:18.5px; line-height:1.65; font-weight:700; text-shadow:0 2px 10px rgba(0,0,0,.85); margin-bottom:16px; white-space:pre-line; }
+  .choices { display:flex; flex-direction:column; gap:11px; }
+  .choice { background:rgba(24,22,20,.93); border:1px solid rgba(255,255,255,.28); border-radius:10px; padding:15px 17px; font-size:16px; line-height:1.5; font-weight:600; color:#fff; display:flex; gap:12px; align-items:baseline; cursor:pointer; text-align:left; width:100%; font-family:inherit; }
+  .choice:active { background:rgba(70,50,35,.95); }
+  .choice b { color:#ffb37a; font-size:14px; flex:none; }
+  .bigbtn { background:#c33d17; border:none; border-radius:10px; padding:17px; font-size:18px; font-weight:800; color:#fff; width:100%; cursor:pointer; font-family:inherit; letter-spacing:.06em; margin-bottom:11px; }
+  .subbtn { background:rgba(24,22,20,.93); border:1px solid rgba(255,255,255,.35); border-radius:10px; padding:14px 17px; font-size:15.5px; font-weight:700; color:#fff; width:100%; cursor:pointer; font-family:inherit; margin-bottom:11px; text-align:left; }
+  .subbtn:active { background:rgba(70,50,35,.95); }
+  .titlebox .game { font-size:13px; letter-spacing:.22em; color:#ffb37a; font-weight:700; margin-bottom:10px; }
+  .titlebox h1 { font-size:31px; line-height:1.35; font-weight:800; margin-bottom:14px; }
+  .titlebox p { font-size:14.5px; line-height:1.7; color:#ddd6cc; margin-bottom:18px; }
+  .endtag { display:inline-block; font-size:13px; font-weight:800; letter-spacing:.14em; padding:6px 14px; border-radius:6px; margin-bottom:14px; }
+  .endtag.safe { background:#1d7a3a; }
+  .endtag.hurt { background:#b8860b; }
+  .endtag.dead { background:#8f1d1d; }
+  .endtitle { font-size:25px; font-weight:800; line-height:1.4; margin-bottom:12px; }
+  .result { font-size:15.5px; line-height:1.75; color:#efe9e0; margin-bottom:16px; white-space:pre-line; }
+  .why { background:rgba(255,255,255,.08); border-left:3px solid #ff5a3c; padding:12px 14px; font-size:14px; line-height:1.7; margin-bottom:18px; }
+  .why b { color:#ffb37a; display:block; font-size:12.5px; letter-spacing:.1em; margin-bottom:5px; }
+  .kaisetsu { background:rgba(16,16,18,.92); border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:16px 17px; margin-bottom:18px; }
+  .kaisetsu h3 { font-size:14px; letter-spacing:.08em; color:#ffb37a; margin-bottom:10px; }
+  .kaisetsu li { font-size:13.5px; line-height:1.65; margin-left:18px; margin-bottom:6px; color:#e8e2d9; }
+  .src { font-size:11px; line-height:1.6; color:#a89f92; margin-top:10px; }
+  .menuh { font-size:21px; font-weight:800; margin-bottom:6px; }
+  .menusub { font-size:13px; color:#cfc8bc; line-height:1.6; margin-bottom:18px; }
+  .catbtn, .casebtn { background:rgba(24,22,20,.93); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:15px 17px; width:100%; cursor:pointer; font-family:inherit; color:#fff; text-align:left; margin-bottom:11px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .catbtn .n, .casebtn .n { font-size:16.5px; font-weight:700; line-height:1.4; }
+  .catbtn .d, .casebtn .d { font-size:12px; color:#cfc8bc; margin-top:3px; line-height:1.5; }
+  .badge { flex:none; font-size:11px; font-weight:800; letter-spacing:.08em; padding:4px 9px; border-radius:5px; background:rgba(255,255,255,.16); color:#e8e2d9; }
+  .badge.safe { background:#1d7a3a; color:#fff; }
+  .badge.hurt { background:#b8860b; color:#fff; }
+  .badge.dead { background:#8f1d1d; color:#fff; }
+  .total { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:10px; padding:13px 15px; font-size:14px; line-height:1.8; margin-bottom:18px; }
+  .total b { color:#ffb37a; }
+  .srclist li { font-size:12.5px; line-height:1.7; margin-left:16px; margin-bottom:8px; color:#e8e2d9; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="photo" id="photo"><img id="photoimg" src="" alt=""></div>
+  <div class="shade"></div>
+  <div class="topbar" id="topbar">
+    <div class="case" id="casehead"></div>
+    <div class="timer" id="timerbox"><div class="num" id="timernum">10</div><div class="lbl">残り秒</div></div>
+  </div>
+  <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+  <div class="bottom" id="main"></div>
+</div>
+
+<script>
+const main = document.getElementById('main');
+const photo = document.getElementById('photo');
+const photoimg = document.getElementById('photoimg');
+const timernum = document.getElementById('timernum');
+const timerfill = document.getElementById('timerfill');
+const timerbox = document.getElementById('timerbox');
+const timerbar = document.getElementById('timerbar');
+const casehead = document.getElementById('casehead');
+let timerId = null;
+let cur = null;      // 現在のケース
+let st = {};         // ケース内フラグ
+let progress = {};   // ケースID -> 'safe'|'hurt'|'dead'（最良結果）
+try { progress = JSON.parse(localStorage.getItem('disasterSurvivalProductV1') || '{}'); } catch(e){ progress = {}; }
+function saveProgress(){ try { localStorage.setItem('disasterSurvivalProductV1', JSON.stringify(progress)); } catch(e){} }
+const RANK = { safe:3, hurt:2, dead:1 };
+const TAGLABEL = { safe:'生還', hurt:'負傷', dead:'死亡' };
+
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+function startTimer(sec, onTimeout){
+  stopTimer();
+  const t0 = Date.now();
+  timernum.textContent = sec;
+  timerfill.style.width = '100%';
+  timerId = setInterval(()=>{
+    const left = sec - (Date.now()-t0)/1000;
+    if(left <= 0){ stopTimer(); timernum.textContent='0'; timerfill.style.width='0%'; onTimeout(); return; }
+    timernum.textContent = Math.ceil(left);
+    timerfill.style.width = (left/sec*100) + '%';
+  }, 100);
+}
+function hideTimer(){ timerbox.style.visibility='hidden'; timerbar.style.visibility='hidden'; }
+function showTimer(){ timerbox.style.visibility='visible'; timerbar.style.visibility='visible'; }
+function setPhoto(src, cls){ photoimg.src = src || ''; photoimg.style.display = src ? 'block' : 'none'; photo.className = 'photo' + (cls ? ' '+cls : ''); }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+/* ---------- 画面遷移 ---------- */
+function goto(nodeId){
+  const node = cur.nodes[nodeId];
+  if(!node){ return; }
+  if(node.end){ renderEnding(node.end); return; }
+  renderScene(node);
+}
+function renderScene(node){
+  setPhoto(cur.img, node.ph || '');
+  showTimer();
+  main.innerHTML = '';
+  main.appendChild(el('p','scene', node.t));
+  const box = el('div','choices');
+  node.c.forEach((c,i)=>{
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = '<b>'+(i+1)+'</b><span></span>';
+    b.querySelector('span').textContent = c[0];
+    b.onclick = ()=>{ stopTimer(); if(c[2]) Object.assign(st, c[2]); goto(c[1]); };
+    box.appendChild(b);
+  });
+  main.appendChild(box);
+  main.scrollTop = 0;
+  startTimer(10, ()=>{ stopTimer(); goto(node.to); });
+}
+function renderEnding(end){
+  stopTimer(); hideTimer();
+  setPhoto(cur.img, end.ph || 'dim');
+  const prev = progress[cur.id];
+  if(!prev || RANK[end.type] > RANK[prev]){ progress[cur.id] = end.type; saveProgress(); }
+  main.innerHTML = '';
+  const tag = el('span','endtag '+end.type, TAGLABEL[end.type]+'エンド');
+  main.appendChild(tag);
+  main.appendChild(el('div','endtitle', end.title));
+  const resultText = (typeof end.result === 'function') ? end.result(st) : end.result;
+  main.appendChild(el('p','result', resultText));
+  const w = el('div','why');
+  w.appendChild(el('b',null,'なぜ、こうなったか'));
+  w.appendChild(document.createTextNode(end.why));
+  main.appendChild(w);
+  const k = el('div','kaisetsu');
+  k.appendChild(el('h3',null,'このケースの正解の型'));
+  const ul = document.createElement('ul');
+  cur.kaisetsu.forEach(t=> ul.appendChild(el('li',null,t)));
+  k.appendChild(ul);
+  k.appendChild(el('p','src','出典: '+cur.src));
+  main.appendChild(k);
+  const b1 = document.createElement('button');
+  b1.className='bigbtn'; b1.textContent='ケース選択へ戻る';
+  b1.onclick = ()=> showCases(cur.cat);
+  main.appendChild(b1);
+  const b2 = document.createElement('button');
+  b2.className='subbtn'; b2.textContent='同じケースをもう一度';
+  b2.onclick = ()=> startCase(cur.id);
+  main.appendChild(b2);
+  const b3 = document.createElement('button');
+  b3.className='subbtn'; b3.textContent='タイトルへ';
+  b3.onclick = showTitle;
+  main.appendChild(b3);
+  main.scrollTop = 0;
+}
+function startCase(id){
+  cur = CASES.find(c=>c.id===id);
+  st = {};
+  casehead.innerHTML = cur.code + '<small>' + cur.title + '</small>';
+  goto(cur.start);
+}
+/* ---------- メニュー画面 ---------- */
+function menuHead(title, sub){
+  stopTimer(); hideTimer();
+  setPhoto('', '');
+  casehead.innerHTML = '';
+  main.innerHTML = '';
+  main.appendChild(el('div','menuh', title));
+  if(sub) main.appendChild(el('p','menusub', sub));
+}
+function showTitle(){
+  menuHead('', '');
+  const box = el('div','titlebox');
+  box.innerHTML = '<div class="game">災害サバイバル ― 選択ゲーム</div>' +
+    '<h1>その瞬間、<br>どう動くか。</h1>' +
+    '<p>地震・火災・水害・津波・雷――災害が起きた「その瞬間」の判断を、1回10秒で選ぶゲーム。全15ケース。間違えると状態が悪化し、最悪は死亡エンドになる。全ケースの正解行動は、公的機関の資料で裏取りし、解説に出典を明記した。</p>';
+  main.appendChild(box);
+  const counts = { safe:0, hurt:0, dead:0 };
+  Object.values(progress).forEach(v=>{ if(counts[v]!=null) counts[v]++; });
+  const done = Object.keys(progress).length;
+  const t = el('div','total');
+  t.innerHTML = '通算（全15ケース）<br>生還 <b>'+counts.safe+'</b> ／ 負傷 <b>'+counts.hurt+'</b> ／ 死亡 <b>'+counts.dead+'</b> ／ 未挑戦 <b>'+(15-done)+'</b>';
+  main.appendChild(t);
+  const b1 = document.createElement('button');
+  b1.className='bigbtn'; b1.textContent='ケースを選ぶ';
+  b1.onclick = showCats;
+  main.appendChild(b1);
+  const b2 = document.createElement('button');
+  b2.className='subbtn'; b2.textContent='結果一覧（死んだ場面の復習）';
+  b2.onclick = showResults;
+  main.appendChild(b2);
+  const b3 = document.createElement('button');
+  b3.className='subbtn'; b3.textContent='出典一覧';
+  b3.onclick = showSources;
+  main.appendChild(b3);
+  main.scrollTop = 0;
+}
+function showCats(){
+  menuHead('カテゴリを選ぶ', '各カテゴリの1ケース目は、まずここから。どのケースからでも遊べる。');
+  CATS.forEach(cat=>{
+    const list = CASES.filter(c=>c.cat===cat);
+    const doneN = list.filter(c=>progress[c.id]).length;
+    const b = document.createElement('button');
+    b.className='catbtn';
+    const left = el('span');
+    left.appendChild(el('span','n', cat));
+    left.appendChild(el('span','d', list.length+'ケース ／ クリア '+doneN));
+    b.appendChild(left);
+    b.appendChild(el('span','badge', doneN===list.length ? '全クリア' : '選択'));
+    b.onclick = ()=> showCases(cat);
+    main.appendChild(b);
+  });
+  const back = document.createElement('button');
+  back.className='subbtn'; back.textContent='タイトルへ戻る';
+  back.onclick = showTitle;
+  main.appendChild(back);
+  main.scrollTop = 0;
+}
+function showCases(cat){
+  menuHead(cat, 'ケースを選んでください。バッジはこれまでの最良結果です。');
+  CASES.filter(c=>c.cat===cat).forEach(c=>{
+    const b = document.createElement('button');
+    b.className='casebtn';
+    const left = el('span');
+    left.appendChild(el('span','n', c.code+'　'+c.title));
+    left.appendChild(el('span','d', c.place));
+    b.appendChild(left);
+    const p = progress[c.id];
+    b.appendChild(el('span','badge '+(p||''), p ? TAGLABEL[p] : '未挑戦'));
+    b.onclick = ()=> startCase(c.id);
+    main.appendChild(b);
+  });
+  const back = document.createElement('button');
+  back.className='subbtn'; back.textContent='カテゴリ選択へ戻る';
+  back.onclick = showCats;
+  main.appendChild(back);
+  main.scrollTop = 0;
+}
+function showResults(){
+  menuHead('結果一覧', '死亡エンドになった場面は、復習リストとして残ります。もう一度挑戦すると上書きされます。');
+  CASES.forEach(c=>{
+    const b = document.createElement('button');
+    b.className='casebtn';
+    const left = el('span');
+    left.appendChild(el('span','n', c.code+'　'+c.title));
+    left.appendChild(el('span','d', c.cat+' ／ '+c.place));
+    b.appendChild(left);
+    const p = progress[c.id];
+    b.appendChild(el('span','badge '+(p||''), p ? TAGLABEL[p] : '未挑戦'));
+    b.onclick = ()=> startCase(c.id);
+    main.appendChild(b);
+  });
+  const back = document.createElement('button');
+  back.className='subbtn'; back.textContent='タイトルへ戻る';
+  back.onclick = showTitle;
+  main.appendChild(back);
+  main.scrollTop = 0;
+}
+function showSources(){
+  menuHead('出典一覧', '全ケースの正解行動は、次の公的機関の資料で裏取りしています。各ケースの解説にも出典を表示しています。');
+  const box = el('div','kaisetsu');
+  const ul = document.createElement('ul');
+  ul.className='srclist';
+  SOURCES.forEach(s=> ul.appendChild(el('li',null,s)));
+  box.appendChild(ul);
+  main.appendChild(box);
+  const back = document.createElement('button');
+  back.className='subbtn'; back.textContent='タイトルへ戻る';
+  back.onclick = showTitle;
+  main.appendChild(back);
+  main.scrollTop = 0;
+}
+
+const CATS = ['地震','火災','水害・台風・土砂','雷','津波・その他'];
+const SOURCES = [
+  '首相官邸「防災の手引き｜地震への備えと身の守り方」',
+  '首相官邸「防災の手引き｜津波の特徴と避難行動」',
+  '内閣府（防災担当）「避難情報に関するガイドライン」',
+  '気象庁「津波警報・注意報、津波情報、津波予報について」',
+  '気象庁「地震・津波災害に備える」',
+  '気象庁 リーフレット「竜巻・雷・急な大雨」',
+  '消防庁消防研究センター FAQ「天ぷら油火災（消火器具）」「天ぷら油火災（マヨネーズでの消火）」',
+  '消防庁 防災危機管理eカレッジ「火災からの避難」',
+  '消防庁「地震火災対策について」',
+  '東京消防庁 防火管理講習テキスト 第13章「避難」',
+  '東京消防庁 保育施設の防火防災対策資料（消火器の適応火災表示）',
+  '富士見市「熱中症にご注意ください！」（環境省・厚生労働省資料を出典として掲載）',
+  '国土交通省「大雪時の道路交通確保対策 中間とりまとめ」（2018年5月・2021年3月改定）／ JAFユーザーテスト（2015年2月16日実施）'
+];
+</script>
+<script>
+const CASES = [];
+/* ============ 火災-01 コンロの油から火（デモと同一分岐） ============ */
+CASES.push({
+  id:'f01', cat:'火災', code:'火災-01', title:'コンロの油から火', place:'自宅の台所／夕食の支度中',
+  img:'img/f01.webp',
+  src:'消防庁消防研究センター FAQ「天ぷら油火災（消火器具）」「天ぷら油火災（マヨネーズでの消火）」／消防庁 防災危機管理eカレッジ「火災からの避難」',
+  kaisetsu:[
+    '油火災に水は厳禁。水が一気に水蒸気になり、燃える油をまき散らす',
+    'マヨネーズや野菜を入れるのも、水分で油が飛ぶため危険',
+    'まずコンロの火を止める。消火器は天ぷら油火災に有効なもの（強化液など）を使う',
+    '炎が天井に届く大きさになったら、消火をあきらめて避難し、出入り口のドアを閉める',
+    '炎が消えても鍋は動かさず、水も入れず、119番で出火したことを伝える',
+    '外に出たら、絶対に中へ戻らない'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'夕食の支度中。電話が鳴って、少し目を離した。\n戻ると、鍋の油から炎が上がっていた。',
+      c:[['手近なコップの水をかけて消す','endWater'],
+         ['鍋をつかんで、流し台まで運ぶ','s2carry',{injured:true}],
+         ['コンロの火を止めて、鍋から離れる','s2ok']],
+      to:'s2late' },
+    s2carry:{ t:'運ぶ途中で鍋が傾き、油が床に広がった。\n袖口に火が移りかけ、腕が熱い。炎は床でも燃えている。',
+      c:[['マヨネーズを入れて消す。聞いたことがある','endMayo'],
+         ['台所の隅の消火器を使う。使ったことはないが','s3ext'],
+         ['家族に声をかけて外へ出て、119番する','s3evac']],
+      to:'s3evacT' },
+    s2ok:{ t:'火は止めた。炎はまだ鍋の中で燃えている。\n換気扇には、まだ届いていない。',
+      c:[['マヨネーズを入れて消す。聞いたことがある','endMayo'],
+         ['台所の隅の消火器を使う。使ったことはないが','s3ext'],
+         ['家族に声をかけて外へ出て、119番する','s3evac']],
+      to:'s3evacT' },
+    s2late:{ t:'迷っているうちに、炎は換気扇を越えた。\n天井に火が届きそうだ。', ph:'dim',
+      c:[['マヨネーズを入れて消す。聞いたことがある','endMayo'],
+         ['台所の隅の消火器を使う。使ったことはないが','s3ext'],
+         ['家族に声をかけて外へ出て、119番する','s3evac']],
+      to:'s3evacT' },
+    s3ext:{ t:'消火器で、炎は消えた。\nでも鍋の油はまだ湯気を立てて、高温のままだ。', ph:'dim',
+      c:[['鍋を流し台に移して、水で冷やす','endReignite'],
+         ['鍋には触らず、その場を離れて119番に伝える','endSafeExt']],
+      to:'endReigniteT' },
+    s3evac:{ t:'家族と外に出た。ドアは閉めてきた。\n台所からは、煙が漏れ続けている。', ph:'smoke',
+      c:[['火の様子が気になる。台所をのぞきに戻る','endDeath'],
+         ['外で家族と、消防の到着を待つ','endSafeEvac']],
+      to:'endSafeEvac' },
+    s3evacT:{ t:'もう消火できる大きさではない。家族と外へ逃げた。\nドアは閉めてきた。台所からは煙が漏れている。', ph:'smoke',
+      c:[['火の様子が気になる。台所をのぞきに戻る','endDeath'],
+         ['外で家族と、消防の到着を待つ','endSafeEvac']],
+      to:'endSafeEvac' },
+    endWater:{ end:{ type:'hurt', title:'水が、油をまき散らした',
+      result:'かけた水は一瞬で水蒸気になり、高温の油を四方へ吹き飛ばした。\n顔と腕に熱い油を浴びて、台所にうずくまった。',
+      why:'油火災に水をかけると、水が一気に水蒸気になって膨張し、燃えている油をまき散らします。「水で消す」は、油火災では最も危険な一手です。', ph:'dim' } },
+    endMayo:{ end:{ type:'hurt', title:'マヨネーズで、炎が広がった',
+      result:'入れた途端に油があふれ、炎が鍋の外へ広がった。\n腕にやけどを負って、台所から逃げ出した。',
+      why:'マヨネーズや野菜には水分が含まれ、熱い油に入れると同じように油が飛び散ります。消防庁消防研究センターは、マヨネーズでの消火を「お勧めできない」と明記しています。', ph:'dim' } },
+    endReignite:{ end:{ type:'hurt', title:'消えた火が、戻ってきた',
+      result:'鍋を持ち上げた拍子に、高温の油が再び燃え上がった。\n炎と油を浴びかけ、腕にやけどを負った。',
+      why:'炎が消えても、油は発火しうる高温のままです。鍋を動かしたり水を入れたりすると、再び燃え上がることがあります。鍋には触らず、119番で出火を伝えるのが正解です。', ph:'dim' } },
+    endReigniteT:{ end:{ type:'hurt', title:'消えた火が、戻ってきた',
+      result:'迷っているうちに、高温の油が再び燃え上がった。\n慌てて離れたが、腕にやけどを負った。',
+      why:'炎が消えても、油は発火しうる高温のままです。鍋を動かしたり水を入れたりすると、再び燃え上がることがあります。鍋には触らず、119番で出火を伝えるのが正解です。', ph:'dim' } },
+    endDeath:{ end:{ type:'dead', title:'戻った先は、煙の中だった',
+      result:'ドアを開けた途端、溜まっていた煙が一気に流れ込んできた。\n数呼吸で視界が消え、意識が遠のいた。',
+      why:'火災の煙には一酸化炭素などの有毒なガスが含まれ、短時間で動けなくなります。外に出たら、忘れ物があっても絶対に中へ戻らないこと。それが避難の鉄則です。', ph:'smoke' } },
+    endSafeExt:{ end:{ type:'safe', title:'鍋に触らず、離れて伝えた',
+      result:function(s){ return 'その場を離れ、119番で「天ぷら油から出火した」と伝えた。\n消防が到着し、油の温度が下がるまで見守った。家は台所の一部が焦げただけで済んだ。' + (s.injured ? '\n（鍋を運んだときに負った腕のやけどは、病院で手当てを受けた。）' : ''); },
+      why:'油火災は「消す」より「広げない」が先です。火を止め、適応した消火器で消し、消えた後も鍋を動かさない。判断の型が、そのまま生還に直結しました。', ph:'dim' } },
+    endSafeEvac:{ end:{ type:'safe', title:'外で、消防を待った',
+      result:function(s){ return '外で待つ間に消防が到着した。\nドアを閉めてきたおかげで、炎は台所以上に広がっていなかった。' + (s.injured ? '\n（鍋を運んだときに負った腕のやけどは、病院で手当てを受けた。）' : ''); },
+      why:'炎が天井に届く大きさになったら、消火器での消火は困難です。消すことをあきらめ、ドアを閉めて避難し、外で待つ。それが家族全員を守る判断でした。', ph:'smoke' } }
+  }
+});
+/* ============ 地震-01 加熱中の台所（E-01） ============ */
+CASES.push({
+  id:'e01', cat:'地震', code:'地震-01', title:'揺れている台所', place:'自宅の台所／夕食の支度中',
+  img:'img/e01.webp',
+  src:'首相官邸「防災の手引き｜地震への備えと身の守り方」',
+  kaisetsu:[
+    '揺れている最中は、まず頭を守って丈夫な机の下などへ。火の始末はその次',
+    '火は「その場で消せるとき」だけ消す。離れた場所の火に、揺れの中で無理に近づかない',
+    '揺れが収まったら火の元を確認し、ドアを開けて出口を確保する',
+    '慌てて外へ飛び出さない。落下物でけがをすることがある'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'夕食の支度中。コンロで煮物を温めている。\n突然、大きな揺れが来た。食器棚が音を立てている。',
+      c:[['コンロの火を消しに、台所へ走る','s2run'],
+         ['近くのテーブルの下に入り、頭を守る','s2ok'],
+         ['揺れが怖い。玄関から外へ飛び出す','s2out']],
+      to:'s2ok' },
+    s2run:{ t:'走り出した途端、大きく揺れてよろけた。食器棚から皿が落ちて割れ、手を切った。\n何とかコンロにたどり着いたが、鍋が揺れて熱い煮汁がこぼれそうだ。',
+      c:[['火を消して、すぐに台所から離れる','s3fix',{injured:true}],
+         ['鍋が落ちないよう、手で押さえる','endPot'],
+         ['揺れが収まるまで、その場でしゃがむ','s3fix',{injured:true}]],
+      to:'endPot' },
+    s2out:{ t:'外へ飛び出した直後、屋根瓦が目の前に落ちてきた。\n間一髪で当たらなかったが、足をひねった。揺れはまだ続いている。',
+      c:[['その場で頭を守り、揺れが収まるのを待つ','s3fix',{injured:true}],
+         ['家の中の方が安全そうだ。揺れているが戻る','endFall'],
+         ['近くの公園の広場まで、建物から離れる','s3fix',{injured:true}]],
+      to:'s3fix' },
+    s2ok:{ t:'揺れが収まった。台所ではコンロの火がまだついている。\n煮物の鍋は、無事だった。',
+      c:[['火を消して、ガスの元栓と火の元を確認する','s3fix'],
+         ['まず玄関のドアを開けて、出口を確保する','s3fix'],
+         ['テレビをつけて、地震の情報を集める','s3smoke']],
+      to:'s3smoke' },
+    s3fix:{ t:'火の始末はできた。\n部屋の隅では、電気ストーブが倒れたままで、洗濯物がそばに落ちている。電気はまだ来ている。',
+      c:[['ストーブのプラグを抜き、洗濯物を離す','endSafe'],
+         ['倒れたストーブを起こして、元の場所に戻す','endHeater'],
+         ['片付けは後にして、家族の安否を確認しに行く','endHeater2']],
+      to:'endHeater2' },
+    s3smoke:{ t:'鍋から煙が出ている。火をつけたまま情報を見ている間に、空焚きになったようだ。\n台所に、焦げ臭いにおいが広がってきた。',
+      c:[['火を消して、鍋には触らず冷めるのを待つ','endSafeSmoke'],
+         ['鍋を流し台へ運んで、水をかける','endSteam'],
+         ['煙が怖い。家を出て、外で様子を見る','endFireOut']],
+      to:'endFireOut' },
+    endPot:{ end:{ type:'hurt', title:'煮汁を、浴びた',
+      result:'押さえた鍋が大きく揺れ、熱い煮汁が腕にかかった。\n火傷を負い、病院で手当てを受けることになった。',
+      why:'揺れている最中に熱い鍋へ近づくのは危険です。火の始末は、揺れが収まってから。その場で消せる火だけを消すのが原則です。', ph:'dim' } },
+    endFall:{ end:{ type:'hurt', title:'戻る途中で、落下物',
+      result:'揺れの中で家へ戻ろうとした、その頭上から看板の一部が落ちてきた。\n肩を強く打ち、病院へ運ばれた。',
+      why:'揺れている最中の移動は、落下物と転倒の危険だらけです。外に出てしまった場合も、その場で頭を守って揺れが収まるのを待つのが先です。', ph:'dim' } },
+    endHeater:{ end:{ type:'hurt', title:'起こしたストーブから、出火',
+      result:'ストーブを起こした拍子に、洗濯物が発熱部に触れたままになった。\n数分後、洗濯物から炎が上がり、消火の際に手をやけどした。',
+      why:'倒れた電熱器具と可燃物の組み合わせは、出火の型そのものです。プラグを抜き、可燃物を離すまで、危険は残り続けます。', ph:'dim' } },
+    endHeater2:{ end:{ type:'hurt', title:'目を離した数分で、出火',
+      result:'家族の安否を確認して戻ると、倒れたストーブに触れた洗濯物が焦げ、煙が上がっていた。\n初期消火はできたが、煙を吸って病院で診てもらうことになった。',
+      why:'通電したままの電熱器具は、目を離した数分でも出火します。「後で片付ける」ではなく、その場でプラグを抜き、可燃物を離すことが先です。', ph:'dim' } },
+    endSteam:{ end:{ type:'hurt', title:'水蒸気で、やけど',
+      result:'高温の鍋に水が触れた途端、水蒸気が噴き上がった。\n顔と手にやけどを負った。',
+      why:'空焚きで高温になった鍋は、運ぶのも水をかけるのも危険です。火を消して、触らずに冷めるのを待つのが正解です。', ph:'dim' } },
+    endFireOut:{ end:{ type:'hurt', title:'目を離した鍋から、出火',
+      result:'外で様子を見ている間に、空焚きの鍋から出火した。\n消防が消し止めたが、台所は燃え、あなたも煙を吸って診察を受けた。',
+      why:'煙が出始めた段階なら、火を消して触らず待てば止められました。出火の初期から目を離すと、小さな異常が火災に育ちます。', ph:'smoke' } },
+    endSafe:{ end:{ type:'safe', title:'揺れの中では動かず、収まってから断った',
+      result:function(s){ return '頭を守って揺れをやり過ごし、火の元と倒れたストーブの始末まで終えた。\n家族も全員無事で、家に被害はなかった。' + (s.injured ? '\n（皿で切った手は、絆創膏で済んだ。）' : ''); },
+      why:'大きな揺れの中で動くと、転倒や落下物でけがをします。火の始末は「収まってから」が原則。倒れた電熱器具と可燃物の組み合わせは、出火の型としてその場で断つことが大事です。' } },
+    endSafeSmoke:{ end:{ type:'safe', title:'鍋に触らず、冷めるのを待った',
+      result:'火を消して、鍋から離れて待った。\n煙は少しずつ収まり、出火には至らなかった。焦げた煮物だけで済んだ。',
+      why:'空焚きの鍋は高温でも、火を消して触らなければ冷めていきます。運ぶ・水をかけるは、どちらもやけどのもとです。', ph:'dim' } }
+  }
+});
+/* ============ 地震-02 エレベーター（E-05） ============ */
+CASES.push({
+  id:'e05', cat:'地震', code:'地震-02', title:'止まったエレベーター', place:'マンションのエレベーター／8階へ上昇中',
+  img:'img/e05.webp',
+  src:'首相官邸「防災の手引き｜地震への備えと身の守り方」',
+  kaisetsu:[
+    'エレベーターで地震に遭ったら、全ての階のボタンを押し、最寄りの階で止めてすぐ降りる',
+    '閉じ込められたら、非常ボタン・インターホンで連絡し、救助を待つ',
+    'ドアを無理にこじ開けたり、天井から脱出しようとしない。かごは階と階の間で止まっていることがある',
+    '降りた先でも、余震と落下物に注意し、階段で移動する'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'マンションのエレベーターで8階へ上がる途中。\n急に大きな揺れが来て、エレベーターが止まった。明かりはついている。',
+      c:[['全ての階のボタンを押す','s2ok'],
+         ['非常ボタンを長押しして、インターホンで連絡する','s2wait'],
+         ['ドアの隙間に指をかけて、こじ開けようとする','s2force']],
+      to:'s2wait' },
+    s2ok:{ t:'ボタンを押したおかげか、エレベーターはゆっくり動き出し、最寄りの3階で止まってドアが開いた。',
+      c:[['すぐ降りて、階段で下へ向かう','s3hall'],
+         ['荷物を取りに戻りたい。一度8階まで上がる','endTrap'],
+         ['開いたドアの前で、しばらく様子を見る','s3hall',{late:true}]],
+      to:'s3hall' },
+    s2wait:{ t:'管理会社とは連絡がついた。「順番に対応します。復旧まで時間がかかります」とのこと。\nかごの中は静かで、少し暑くなってきた。',
+      c:[['連絡を保ち、座って救助を待つ','s3hall'],
+         ['天井の脱出口から出ようとする','endCeiling'],
+         ['スマホで家族に連絡し、状況を伝える','s3hall']],
+      to:'s3hall' },
+    s2force:{ t:'ドアは数センチ開いただけ。向こうは壁で、階の床は見えない。\nかごは、階と階の間で止まっているようだ。',
+      c:[['無理に出るのはやめて、ドアを閉め非常ボタンを押す','s3hall'],
+         ['隙間から体をねじ込んで、外へ出る','endGap'],
+         ['大声で助けを呼ぶ','s3hall']],
+      to:'s3hall' },
+    s3hall:{ t:'ようやく外に出られた。ここは3階の廊下。\n余震で、天井のパネルが少しずれている。',
+      c:[['階段で、頭を守りながら1階へ降りる','endSafe'],
+         ['もう一度エレベーターで降りる','endTrap2'],
+         ['廊下の窓から、外の様子を確認してから動く','endPanel']],
+      to:'endPanel' },
+    endTrap:{ end:{ type:'hurt', title:'もう一度乗って、閉じ込められた',
+      result:'上がる途中で余震が来て、エレベーターは再び止まった。\n今度は数時間閉じ込められ、脱水気味になって救助された。',
+      why:'一度降りたら、エレベーターには戻らないこと。余震で再び止まる危険があります。移動は階段で。', ph:'dim' } },
+    endTrap2:{ end:{ type:'hurt', title:'降りたのに、また止まった',
+      result:'エレベーターは途中で止まり、しばらく閉じ込められた。\n救助はされたが、暑さと不安で体調を崩した。',
+      why:'地震のあとのエレベーターは、いつ止まるか分かりません。降りた先でも移動は階段が原則です。', ph:'dim' } },
+    endCeiling:{ end:{ type:'hurt', title:'天井によじ登って、落ちた',
+      result:'脱出口は外側からしか開かなかった。\nよじ登った姿勢から足を滑らせ、かごの床に落ちて足を負傷した。',
+      why:'エレベーターの脱出口は、救助のために外から開けるものです。中からの脱出は試みず、連絡して救助を待つのが正解です。', ph:'dim' } },
+    endGap:{ end:{ type:'dead', title:'隙間に体を入れた、その直後',
+      result:'体をねじ込もうとした瞬間、かごがわずかに下へずれた。\n引き戻す間もなく、体が挟まれた。',
+      why:'階と階の間で止まったかごは、いつ動くか分かりません。ドアの隙間からの脱出は、最も危険な行動の一つです。連絡して、救助を待つしかありません。', ph:'dim' } },
+    endPanel:{ end:{ type:'hurt', title:'様子見の頭上に、パネル',
+      result:'窓のそばで外を見ていると、余震が来た。\nずれていた天井のパネルが落ちてきて、肩を強く打った。',
+      why:'降りた先でも、落下物の危険は続きます。様子見で立ち止まらず、頭を守りながら階段で安全な場所へ移ることが先です。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'全ボタンが、命をつないだ',
+      result:'最寄りの階で降り、階段で外へ出た。\n余震が続く中でも、落下物を避けて無事に帰宅できた。',
+      why:'エレベーターは地震で階の間に止まることがあります。全ての階のボタンを押しておけば、動いたときに最寄りの階で止まります。閉じ込められたら連絡して待ち、無理な脱出はしないこと。' } }
+  }
+});
+/* ============ 地震-03 ブレーカーと通電火災（E-13） ============ */
+CASES.push({
+  id:'e13', cat:'地震', code:'地震-03', title:'家を空ける前の30秒', place:'停電した自宅／避難の直前',
+  img:'img/e13.webp',
+  src:'消防庁「地震火災対策について」',
+  kaisetsu:[
+    '避難するときは、ブレーカーを落としてから家を出る（通電火災の防止）',
+    '停電中は、電熱器具などのプラグを抜いておく',
+    '電気が復旧したら、機器の破損や近くの可燃物を確認してから使う',
+    '復旧の直後は、煙やにおいの異常がないか、しばらく注意する'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'強い地震で家の中が散乱し、停電した。幸い家族は全員無事。\n近所では避難を始める声が聞こえる。あなたも避難所へ向かうことにした。',
+      c:[['出発前に、ブレーカーを落としていく','s2good'],
+         ['散乱した部屋を、まず片付けてから出る','s2rush'],
+         ['一刻も早く。何もせず家を飛び出す','s2rush']],
+      to:'s2rush' },
+    s2good:{ t:'ブレーカーを落とした。\n玄関で、倒れた電気ストーブに洗濯物が触れているのが目に入った。',
+      c:[['プラグを抜いて、洗濯物を離しておく','s3good'],
+         ['ブレーカーを落としたから大丈夫。そのまま出る','s3good'],
+         ['ストーブを起こして、元の場所に戻す','s3good']],
+      to:'s3good' },
+    s2rush:{ t:'家を出て、避難所への道の途中。\nふと「電気のことを、何もしていない」と気づいた。家では停電が続いているはずだ。',
+      c:[['家族に伝えて、短時間だけ家へ戻りブレーカーを落とす','s3good'],
+         ['もう出てきたのだから、そのまま避難所へ向かう','s3bad'],
+         ['近所の人に、様子を見てもらうよう頼む','s3bad']],
+      to:'s3bad' },
+    s3good:{ t:'数日後、電気が復旧した。久しぶりに家へ戻ると、焦げたにおいはしない。',
+      c:[['家電の破損と周りを確認してから、ブレーカーを入れる','endSafe'],
+         ['待ちに待った電気だ。すぐブレーカーを入れて家電を使う','endSpark'],
+         ['においや異常がないか、まず家の中を見回る','endSafe']],
+      to:'endSpark' },
+    s3bad:{ t:'数日後、電気が復旧した夜。避難所で「近所で火災があった」と聞いた。\n自分の家の方向だ。',
+      c:[['消防の案内に従い、確認できるまで近づかない','endBurn'],
+         ['いても立ってもいられず、家へ走る','endBurn2']],
+      to:'endBurn' },
+    endSpark:{ end:{ type:'hurt', title:'確認なしの一手で、煙',
+      result:'確認せずに入れたブレーカー。傷んでいたコードから小さな火花と煙が上がった。\nすぐに落として事なきを得たが、もう少しで火災になるところだった。',
+      why:'復旧の通電は、破損した機器やコードにとって「再び火をつける」瞬間です。ブレーカーを入れる前に、機器の破損と周りの可燃物を確認してください。', ph:'dim' } },
+    endBurn:{ end:{ type:'hurt', title:'戻れた家は、燃えていた',
+      result:'倒れたストーブに触れていた洗濯物が、復旧の通電で発火していた。\n家は半焼した。家族は避難していて、全員無事だった。',
+      why:'停電が復旧した瞬間、倒れた電熱器具に電気が流れ、出火することがあります。これが通電火災です。避難の前にブレーカーを落とす30秒が、家を守ります。', ph:'smoke' } },
+    endBurn2:{ end:{ type:'hurt', title:'煙の前で、止められた',
+      result:'家へ走ったが、煙と炎が見え、消防に止められた。\n出火の原因は、復旧時の通電だった。家には、しばらく戻れなくなった。',
+      why:'停電が復旧した瞬間、倒れた電熱器具に電気が流れ、出火することがあります。これが通電火災です。避難の前にブレーカーを落とす30秒が、家を守ります。', ph:'smoke' } },
+    endSafe:{ end:{ type:'safe', title:'落としたブレーカーが、家を守った',
+      result:'復旧後も出火はなく、片付けを始めることができた。\n近所では、通電火災が数件起きていた。',
+      why:'停電が復旧した瞬間、倒れた電熱器具や傷んだコードに電気が流れ、出火することがあります。避難時のブレーカー遮断と、復旧前の確認が、それを防ぎます。' } }
+  }
+});
+</script>
+<script>
+/* ============ 火災-02 煙の廊下（F-05） ============ */
+CASES.push({
+  id:'f05', cat:'火災', code:'火災-02', title:'煙の廊下を抜ける', place:'マンションの廊下／深夜',
+  img:'img/f05.webp',
+  src:'東京消防庁 防火管理講習テキスト 第13章「避難」／消防庁 防災危機管理eカレッジ「火災からの避難」',
+  kaisetsu:[
+    '煙は天井からたまる。ハンカチなどで口と鼻を覆い、低い姿勢で煙の下を逃げる',
+    '煙の中を立って歩くと、有毒なガスを吸いやすい',
+    'エレベーターは使わず、避難階段を使う',
+    '出た部屋や避難経路のドアは閉める。煙の広がりを抑えられる'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'深夜のマンション。火災報知器の音で目が覚めた。\nドアを開けると、廊下が白い煙で霞んでいる。',
+      c:[['タオルを濡らして口と鼻を覆い、姿勢を低くして廊下へ出る','s2good'],
+         ['煙は薄そうだ。立ったまま急いで階段へ走る','s2smoke'],
+         ['まず貴重品と服をまとめ、荷物を持って出る','s2late']],
+      to:'s2late' },
+    s2good:{ t:'姿勢を低くすると、床近くは空気が澄んでいて息ができる。煙は天井側にたまっている。\n階段は2方向ある。',
+      c:[['煙の少ない方の階段を選んで降りる','s3good'],
+         ['近いエレベーターで一気に1階へ','endElev'],
+         ['隣の部屋の人を起こしてから降りる','s3good']],
+      to:'s3late' },
+    s2smoke:{ t:'立って走った分、煙を吸い込んだ。咳が止まらず、目が痛い。\n視界が悪い。',
+      c:[['姿勢を低くして、壁伝いに階段を目指す','s3hurt'],
+         ['苦しい。近くの部屋のドアを叩いて、中へ入れてもらう','endRoom'],
+         ['来た道を戻って、自室で救助を待つ','endBack']],
+      to:'endBack' },
+    s2late:{ t:'荷物をまとめている間に、煙が濃くなってきた。\n床近くに這うように進むと、階段の表示が見えた。',
+      c:[['低い姿勢のまま、階段を降りる','endLateSafe'],
+         ['エレベーターのボタンを押す','endElev'],
+         ['非常階段のドアを開けたら、開けたままにしておく','endDoorOpen']],
+      to:'endLateSafe' },
+    s3good:{ t:'階段を降りる途中。下の階からも、煙が少し上がってきている。\n残りは2フロア。',
+      c:[['ドアを閉めながら、低い姿勢で最後まで降りる','endSafe'],
+         ['煙を避けて、上の階へ引き返す','endUp'],
+         ['急いで駆け降りる','endRun']],
+      to:'endUp' },
+    s3hurt:{ t:'低い姿勢で壁伝いに進み、階段にたどり着いた。咳は続いている。',
+      c:[['低い姿勢のまま、階段を降りる','endHurtSafe'],
+         ['エレベーターのボタンを押す','endElev'],
+         ['非常階段のドアを開けたら、開けたままにしておく','endDoorOpen']],
+      to:'endHurtSafe' },
+    s3late:{ t:'迷っている間に、煙が一段と濃くなった。床近くに這うように進むと、階段の表示が見えた。',
+      c:[['低い姿勢のまま、階段を降りる','endLateSafe'],
+         ['エレベーターのボタンを押す','endElev'],
+         ['非常階段のドアを開けたら、開けたままにしておく','endDoorOpen']],
+      to:'endLateSafe' },
+    endElev:{ end:{ type:'hurt', title:'エレベーターは、止まった',
+      result:'かごに煙が入り込み、エレベーターは途中で止まった。\n救助されたが、煙を吸って病院へ運ばれた。',
+      why:'火災時のエレベーターは、停電や煙の流入で止まる危険があります。避難は階段で。煙の上昇は毎秒3〜5mと速いので、早めの判断も要ります。', ph:'smoke' } },
+    endRoom:{ end:{ type:'hurt', title:'逃げ込んだ部屋にも、煙',
+      result:'その部屋にも煙が入り始めていた。\n結局ベランダから救助されたが、煙を吸って救急搬送された。',
+      why:'煙からは「離れる方向」へ逃げ続けるのが原則です。近くの部屋への退避は、一時しのぎにしかなりません。', ph:'smoke' } },
+    endBack:{ end:{ type:'dead', title:'戻った部屋に、煙が満ちた',
+      result:'自室へ戻ったが、開けたドアから煙が入り続けた。\nやがて部屋に煙が満ち、意識が遠のいた。',
+      why:'火災の煙には一酸化炭素などの有毒なガスが含まれます。煙の方向へ戻ることは、最も危険な選択です。低い姿勢で、煙から離れる一方向へ進んでください。', ph:'smoke' } },
+    endDoorOpen:{ end:{ type:'hurt', title:'開けたままのドアから、煙',
+      result:'開けたままにしたドアから、煙が階段へ流れ込んだ。\n煙に追われながら何とか降りたが、煙を吸って病院へ運ばれた。',
+      why:'避難経路のドアは閉めるのが鉄則です。閉めることで煙と炎の広がりを抑え、自分と後から来る人の逃げ道を守ります。', ph:'smoke' } },
+    endUp:{ end:{ type:'hurt', title:'上へ逃げて、煙に追いつかれた',
+      result:'屋上へのドアは開かず、階段で救助を待つことになった。\n煙を吸って、病院へ運ばれた。',
+      why:'煙は上へ上がります。上へ逃げることは、煙に近づくことです。階段では下へ、煙の少ない方向へ進んでください。', ph:'smoke' } },
+    endRun:{ end:{ type:'hurt', title:'駆け降りて、転んだ',
+      result:'煙で足元の見えない階段を駆け降り、途中で転倒した。\n足を負傷し、後から来た人に助けられて外へ出た。',
+      why:'低い姿勢と、確実な足運びが先です。煙の中の疾走は、転倒と煙の吸入の両方を招きます。', ph:'smoke' } },
+    endLateSafe:{ end:{ type:'hurt', title:'出遅れて、煙を吸った',
+      result:'低い姿勢のおかげで外へは出られた。\nだが煙を吸った量は多く、病院で診察を受けることになった。',
+      why:'荷物より先に避難です。煙は数分で濃くなります。報知器が鳴ったら、貴重品より先に体を動かしてください。', ph:'smoke' } },
+    endHurtSafe:{ end:{ type:'hurt', title:'壁伝いに、抜け切った',
+      result:'咳き込みながらも、低い姿勢で階段を降り切った。\n煙を吸っており、病院で診察を受けることになった。',
+      why:'立って走った最初の判断で、煙を吸ってしまいました。煙を感じたら、その場から低い姿勢に切り替えることが、被害を小さくします。', ph:'smoke' } },
+    endSafe:{ end:{ type:'safe', title:'低い姿勢が、息を守った',
+      result:'無事に外へ出た。咳は少し出るが、体調は大丈夫だ。\n立って逃げた隣室の人は、煙を吸って病院へ運ばれた。',
+      why:'煙は上にたまり、有毒なガスを含みます。口と鼻を覆い、低い姿勢で、階段を使って逃げる。ドアを閉めることで、煙の広がりも抑えられます。' } }
+  }
+});
+/* ============ 火災-03 コンセントの炎（F-10） ============ */
+CASES.push({
+  id:'f10', cat:'火災', code:'火災-03', title:'コンセントから小さな炎', place:'自宅のリビング／夜',
+  img:'img/f10.webp',
+  src:'東京消防庁 保育施設の防火防災対策資料（消火器の適応火災表示）／消防庁「高齢者の生活実態に対応した住宅防火対策のあり方」資料',
+  kaisetsu:[
+    '電気火災に水はかけない。まずプラグを抜く・ブレーカーを落として電気を断つ',
+    '消火器には適応火災の表示がある。電気火災の区分に対応したものを、炎の根元へ使う',
+    '小さいうちに消せないと判断したら、消火より避難と119番を先にする',
+    'タコ足配線とほこりのたまったコンセントは出火の温床。異常のある配線器具は使わない'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'夜、リビングのコンセント付近から小さな炎と、焦げ臭いにおいがする。\nタコ足配線のタップが熱を持ち、ほこりが焦げている。',
+      c:[['コップの水をかけて消す','endWater'],
+         ['まずタップのプラグを抜き、ブレーカーも落とす','s2good'],
+         ['炎が小さいうちに、濡れタオルをかぶせて消す','s2towel']],
+      to:'s3worse' },
+    s2good:{ t:'電気は断った。炎はまだ小さいが、タップの樹脂が溶けて燃えている。\n玄関には消火器がある。',
+      c:[['消火器を取りに行き、表示を確認してから使う','s3good'],
+         ['その場の座布団で叩いて消す','endCushion'],
+         ['電気を断ったから、燃え尽きるのを待つ','s3worse']],
+      to:'s3worse' },
+    s2towel:{ t:'濡れタオルで炎は見えなくなった。\nでもタップからは、まだ熱と焦げたにおいが出ている。',
+      c:[['プラグを抜いてブレーカーを落とし、タオルはそのままにしておく','s3good'],
+         ['消えたか確かめるため、タオルをめくる','endPeek'],
+         ['念のため、タオルの上から水をかける','endWater2']],
+      to:'endPeek' },
+    s3good:{ t:'消火器の表示には「電気火災」の区分があった。炎まで数メートル。',
+      c:[['炎の根元を狙って、消火器を使う','endSafeExt'],
+         ['怖くて少し離れた所から、炎の上に向けて放射する','endMiss'],
+         ['消火はやめて、家族を起こして避難し119番する','endSafeEvac']],
+      to:'endMiss' },
+    s3worse:{ t:'炎が、近くのカーテンに燃え移った。\nもう消火器で消せる大きさではない。',
+      c:[['ドアを閉めて家を出て、119番する','endSafeEvac2'],
+         ['最後に消火器を使い切るまで粘る','endStay'],
+         ['燃えている部屋の窓を開けて、煙を逃がす','endWindow']],
+      to:'endStay' },
+    endWater:{ end:{ type:'hurt', title:'水で、火花が散った',
+      result:'水がかかった瞬間、火花が散って炎が広がった。\n手に軽い感電とやけどを負った。',
+      why:'電気が通ったままの機器に水をかけると、感電と火災拡大のもとです。電気火災は、まずプラグとブレーカーで電気を断つことから。', ph:'dim' } },
+    endWater2:{ end:{ type:'hurt', title:'タオルの上からの水で、感電',
+      result:'電気が通ったままのタップに、水が染み込んだ。\n手に強い衝撃が走り、やけどを負った。',
+      why:'濡れタオルで炎が見えなくなっても、電気を断つまでは「消えた」ことになりません。プラグを抜き、ブレーカーを落とすのが先です。', ph:'dim' } },
+    endCushion:{ end:{ type:'hurt', title:'叩いて、樹脂が飛んだ',
+      result:'座布団で叩いた拍子に、溶けた樹脂と火の粉が飛び散った。\n炎は消えたが、手にやけどを負い、煙も吸った。',
+      why:'燃えている樹脂は叩くと広がります。電気を断ったあとは、適応表示のある消火器を炎の根元へ。それが無理なら避難です。', ph:'dim' } },
+    endPeek:{ end:{ type:'hurt', title:'めくった途端、炎が戻った',
+      result:'くすぶっていた炎が、入った空気で一気に戻った。\n熱風を顔に浴び、軽いやけどを負った。',
+      why:'タオルで覆っただけでは、内部はくすぶり続けます。めくれば空気が入って再び燃え上がります。電気を断ち、そのまま消防を呼ぶのが安全です。', ph:'dim' } },
+    endMiss:{ end:{ type:'hurt', title:'届かなくて、広がった',
+      result:'消火剤は炎の上に流れて、根元に届かなかった。\n炎が広がり、避難の途中で煙を吸って病院へ運ばれた。',
+      why:'消火器は、炎の根元を狙って初めて効きます。怖くて届かない距離からは放射せず、近づけない大きさなら避難に切り替えてください。', ph:'smoke' } },
+    endStay:{ end:{ type:'hurt', title:'粘っている間に、煙',
+      result:'消火器を使い切っても炎は収まらず、煙が部屋に満ちた。\n避難はできたが、煙を吸って救急搬送された。',
+      why:'天井やカーテンに火が移ったら、消火器での消火は困難です。「消せる大きさか」の判断を早く切り替えることが、被害を分けます。', ph:'smoke' } },
+    endWindow:{ end:{ type:'hurt', title:'開けた窓から、空気が入った',
+      result:'窓を開けた途端に空気が流れ込み、炎が勢いを増した。\n慌てて家を出たが、腕にやけどを負った。',
+      why:'燃えている部屋の窓を開けると、空気が入って炎が育ちます。避難するときは、むしろドアを閉めて空気を遮断すること。', ph:'smoke' } },
+    endSafeExt:{ end:{ type:'safe', title:'電気を断ち、根元を消した',
+      result:'炎は消えた。タップと壁の一部が焦げただけで済んだ。\n消防に点検してもらい、そのタップは捨てることにした。',
+      why:'電気火災は、まず電気を断つこと。水は感電のもとです。消火器は適応表示を確認し、炎の根元を狙います。' } },
+    endSafeEvac:{ end:{ type:'safe', title:'消すのをやめ、家族を出した',
+      result:'家族を起こして家を出て、119番した。消防が消し止め、リビングの一部は焼けたが、家族は全員無事だった。',
+      why:'消火は「小さいうち」だけの選択肢です。迷ったら、家族の避難と119番が先。その判断も、正解の一つです。' } },
+    endSafeEvac2:{ end:{ type:'safe', title:'ドアを閉めて、逃げ切った',
+      result:'ドアを閉めて家を出た。閉めたドアが空気を遮断し、炎の勢いは抑えられた。\n家族は全員無事で、消防が消し止めた。',
+      why:'炎がカーテンに移った段階では、消火より避難です。出入り口のドアを閉めることで、炎と煙の広がりを遅らせることができます。' } }
+  }
+});
+/* ============ 水害-01 警戒レベル4の夜（W-01） ============ */
+CASES.push({
+  id:'w01', cat:'水害・台風・土砂', code:'水害-01', title:'警戒レベル4の夜', place:'川沿いの自宅／大雨の夜',
+  img:'img/w01.webp',
+  src:'内閣府（防災担当）「避難情報に関するガイドライン」',
+  kaisetsu:[
+    '警戒レベル4「避難指示」は、危険な場所から全員が避難する段階',
+    'レベル5（緊急安全確保）は命の危険が迫ってから出る情報。レベル4までに避難を終える',
+    '夜間や大雨の中の避難は危険が高い。早めの判断が命を分ける',
+    '避難場所への移動自体が危険な状況では、自宅の上の階へ移る垂直避難も選択肢になる'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'夜11時。大雨が続いている。川沿いの自宅に、警戒レベル4の避難指示が出た。\n外は激しい雨の音。',
+      c:[['家族を起こして、今すぐ避難所へ向かう','s2good'],
+         ['雨が弱まる朝まで、様子を見る','s2wait'],
+         ['レベル5が出たら、そのとき逃げる','s2wait']],
+      to:'s2wait' },
+    s2good:{ t:'家を出た。道路には、くるぶし程度の水が来ている。\n避難所は高台の方角、徒歩15分。',
+      c:[['水の少ない道を選び、家族と固まって歩く','s3good'],
+         ['近道の川沿いの道を行く','s3river'],
+         ['車で避難所へ向かう','s3car']],
+      to:'s3car' },
+    s3good:{ t:'避難所まであと少し。坂道を上ると、水は来ていない。',
+      c:[['そのまま避難所へ入る','endSafe'],
+         ['家の様子が気になる。一度戻って確認する','endBack'],
+         ['近所の一人暮らしの高齢者を誘ってから行く','endSafe']],
+      to:'endSafe' },
+    s3river:{ t:'川沿いの道は流れが速く、足元が見えない。水かさも増してきた。',
+      c:[['引き返して、高台側の道へ回る','endSafeLate'],
+         ['流れは浅そうだ。そのまま渡り切る','endDitch'],
+         ['電柱につかまりながら、ゆっくり進む','endDrift']],
+      to:'endDitch' },
+    s3car:{ t:'車が冠水の深い場所で止まった。水がドアの下まで来ている。',
+      c:[['水位が上がる前に、車を降りて高い所へ移る','endSafeCar'],
+         ['車の中で救助を待つ','endCarWait'],
+         ['エンジンをかけ直して、無理に進む','endCarPush']],
+      to:'endCarWait' },
+    s2wait:{ t:'雨は弱まらない。1階の床下から、水の音がし始めた。\n外はもう、膝近い水位らしい。',
+      c:[['今からでも避難所を目指す','endLateWalk'],
+         ['2階へ移り、垂直避難に切り替える','s3vert'],
+         ['屋根の上に逃げる準備をする','s3vert']],
+      to:'s3vert' },
+    s3vert:{ t:'2階に移った。水は1階の途中まで来たが、上がってくる気配は弱まってきた。',
+      c:[['2階で、救助と水が引くのを待つ','endSafeVert'],
+         ['水が少し引いた隙に、外へ出て避難所へ','endNight'],
+         ['1階の様子と荷物を取りに戻る','endStairs']],
+      to:'endSafeVert' },
+    endBack:{ end:{ type:'dead', title:'戻る途中で、足を取られた',
+      result:'避難所から家へ戻る途中、水位が上がっていた。\n暗い流れの中で足を取られ、そのまま流された。',
+      why:'一度避難したら、戻らないこと。水位は下がるどころか上がり続けます。家の様子より、避難の継続が先です。', ph:'dim' } },
+    endDitch:{ end:{ type:'dead', title:'見えない側溝に、落ちた',
+      result:'水の下の側溝は見えなかった。\n足を取られて転倒し、流れの中で起き上がれなかった。',
+      why:'浸水した道路は、側溝が見えず、マンホールのふたが外れていることがあります。流れのある冠水路を歩くのは、それ自体が危険です。', ph:'dim' } },
+    endDrift:{ end:{ type:'hurt', title:'流木に当たり、転んだ',
+      result:'電柱につかまって進んだが、流れてきた木が脚に当たった。\n転倒したところを、近くの人に引き上げられた。脚を負傷した。',
+      why:'冠水路の流れには、見えない危険が混ざっています。「つかまれば大丈夫」ではなく、流れのある道そのものを避けるのが先です。', ph:'dim' } },
+    endCarWait:{ end:{ type:'hurt', title:'ドアが開かなくなった',
+      result:'水位が上がり、水圧でドアが開かなくなった。\n間一髪、窓から脱出して近くの高い場所へ移れたが、危ないところだった。',
+      why:'車が水につかると、水圧でドアが開かなくなります。車が止まったら、水位が上がる前に降りて、高い場所へ移ること。', ph:'dim' } },
+    endCarPush:{ end:{ type:'hurt', title:'流されかけ、電柱に当たった',
+      result:'エンジンはかからず、水の力で車が流れ始めた。\n電柱に当たって止まり、その隙に脱出できたが、全身を強く打った。',
+      why:'冠水で止まった車は、水位が上がれば浮いて流されます。再始動を試みる時間で、水位は上がり続けます。', ph:'dim' } },
+    endLateWalk:{ end:{ type:'hurt', title:'暗い冠水路で、転んだ',
+      result:'膝上の水の中を、暗い道で何度もつまずきながら進んだ。\n避難所には着いたが、転倒で腕を負傷し、体も冷え切っていた。',
+      why:'夜間の冠水路の移動は、それ自体が危険です。レベル4の段階で家を出ていれば、くるぶしの水で済みました。判断の早さが、そのまま安全の差になります。', ph:'dim' } },
+    endNight:{ end:{ type:'hurt', title:'夜の冠水路で、側溝に',
+      result:'水が引いたと思ったのは錯覚で、側溝の位置は分からなかった。\n落ちかけたところを家族に引き上げられたが、脚を負傷した。',
+      why:'水位が下がり始めても、夜の冠水路は危険なままです。垂直避難を選んだら、救助か完全に水が引くまで、その場で待つのが正解です。', ph:'dim' } },
+    endStairs:{ end:{ type:'hurt', title:'濡れた階段で、滑った',
+      result:'1階へ降りる途中、濡れた階段で滑って転んだ。\n腰を強く打ち、2階へ引き上げてもらった。',
+      why:'浸水した家の中の移動も危険です。垂直避難では、荷物のために階を往復しないこと。必要な物は、移るときに一度で持って上がります。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'レベル4で、家を出た',
+      result:'夜のうちに避難所へ着いた。\n明け方、自宅の前の道路は膝上の水位になっていた。',
+      why:'警戒レベル4は「全員避難」の段階です。レベル5は、すでに命の危険が迫ってから出る情報。夜の大雨では、1時間の遅れが移動そのものを危険にします。' } },
+    endSafeLate:{ end:{ type:'safe', title:'川沿いを避けて、回った',
+      result:'遠回りにはなったが、高台側の道は水が浅かった。\n少し遅れて、避難所に着いた。',
+      why:'冠水路では、近道より「水の少ない道」が正解です。流れの速い川沿いは、たとえ浅く見えても避けてください。' } },
+    endSafeCar:{ end:{ type:'safe', title:'車を降りて、高台へ',
+      result:'水位が上がる前に車を降り、高い場所へ移った。\n車は水没したが、家族は全員無事だった。',
+      why:'車は水位が上がれば浮いて流され、ドアも開かなくなります。「車を降りる」判断の早さが、命と車のどちらを守るかを分けます。' } },
+    endSafeVert:{ end:{ type:'safe', title:'上の階で、夜を越えた',
+      result:'2階で夜を越し、朝には水が引き始めていた。\n家は浸水したが、家族は全員無事だった。',
+      why:'避難場所への移動自体が危険な状況では、自宅の上の階へ移る垂直避難が命を守ります。ただし、これは「逃げ遅れたときの次善の策」。本来はレベル4までの避難が原則です。' } }
+  }
+});
+/* ============ 水害-02 冠水した車（W-06） ============ */
+CASES.push({
+  id:'w06', cat:'水害・台風・土砂', code:'水害-02', title:'冠水に突っ込んだ車', place:'帰宅途中の道路／大雨',
+  img:'img/w06.webp',
+  src:'気象庁 リーフレット「竜巻・雷・急な大雨」',
+  kaisetsu:[
+    '冠水した道路、とくにアンダーパスなど低い場所には近づかない。水深が読めない',
+    '車が水につかると、水圧でドアが開かなくなる。開くうちに脱出する',
+    '水位がドアにかかる前に車を降り、高い場所へ移る',
+    '浸水した道路は、側溝やマンホールが見えず危険。無理に歩かない'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'帰宅途中、大雨で道路が冠水し始めた。車はゆっくり進んでいるが、水しぶきが高くなってきた。\n前方にはアンダーパスがある。',
+      c:[['アンダーパスを避け、来た道を引き返す','s2good'],
+         ['ゆっくりなら通れるはず。アンダーパスへ進む','s2under'],
+         ['路肩の少し高い場所に車を止めて、様子を見る','s2wait']],
+      to:'s2under' },
+    s2good:{ t:'引き返してきた道も、水が増えている。\n近くのコンビニの駐車場は、地形が高くなっている。',
+      c:[['駐車場の高くなった場所に車を止め、店内で待つ','s3good'],
+         ['歩いて帰れそうだ。車を置いて歩き出す','s3walk'],
+         ['水が引くまで、車の中で待つ','s3wait']],
+      to:'s3wait' },
+    s2under:{ t:'アンダーパスに入った途端、水が深くなった。エンジンが止まり、水がドアの下まで来ている。',
+      c:[['今のうちにドアを開けて、車を降りる','s3escape'],
+         ['窓を閉めて、車の中で救助を待つ','endWindowTrap'],
+         ['エンジンをかけ直して、脱出を試みる','endRestart']],
+      to:'endDrown' },
+    s2wait:{ t:'様子を見ている間に、水位が上がってきた。\n水が、ドアの下半分にかかり始めている。',
+      c:[['開くうちに降りて、高い場所へ移る','endSafeOut'],
+         ['まだ大丈夫。もう少し様子を見る','endWindowTrap'],
+         ['クラクションとハザードで、助けを知らせる','endSignal']],
+      to:'endWindowTrap' },
+    s3wait:{ t:'車の中で待っているが、水位は上がったり下がったりしている。雨はまだ強い。',
+      c:[['開くうちに降りて、高い場所へ移る','endSafeOut'],
+         ['まだ大丈夫。もう少し様子を見る','endWindowTrap'],
+         ['クラクションとハザードで、助けを知らせる','endSignal']],
+      to:'endWindowTrap' },
+    s3good:{ t:'駐車場の高い場所に車を止めた。雨は続いているが、水はここまで来ていない。',
+      c:[['店内で、雨が弱まるまで待つ','endSafe'],
+         ['家族が心配だ。歩いて家へ向かう','s3walk'],
+         ['車に戻って、もう少し先まで進む','endAgain']],
+      to:'endSafe' },
+    s3walk:{ t:'歩き始めたが、冠水した道路は足元が見えない。側溝の位置も分からない。',
+      c:[['危ないと判断して、駐車場へ引き返す','endSafeBack'],
+         ['壁や縁石を目印に、ゆっくり進む','endManhole'],
+         ['靴を脱いで、感触を確かめながら進む','endGlass']],
+      to:'endManhole' },
+    s3escape:{ t:'ドアはまだ開いた。水は腰近くまで来ている。\n近くの歩道橋の階段が見える。',
+      c:[['流れに逆らわず、歩道橋の階段へ移る','endSafeStairs'],
+         ['車の屋根に上がって、救助を待つ','endSafeRoof'],
+         ['泳いで渡ろうとする','endSwim']],
+      to:'endStairsGrip' },
+    endWindowTrap:{ end:{ type:'hurt', title:'窓を割って、出た',
+      result:'水位が上がり、水圧でドアが開かなくなった。\n窓を割って何とか脱出したが、手を切り、低体温で病院へ運ばれた。',
+      why:'車が水につかると、水圧でドアが開かなくなります。「開くうちに降りる」が鉄則で、様子見の数十分が、その機会を奪います。', ph:'dim' } },
+    endRestart:{ end:{ type:'hurt', title:'かけ直す間に、水位が上がった',
+      result:'エンジンはかからなかった。その間に水位が上がり、窓から間一髪で脱出した。\n全身が冷え切り、病院へ運ばれた。',
+      why:'冠水で止まったエンジンは、かけ直しても動きません。試みる時間の分だけ水位が上がります。止まったら、すぐ降りること。', ph:'dim' } },
+    endDrown:{ end:{ type:'dead', title:'ドアも窓も、開かなくなった',
+      result:'迷っている間に水位が上がり、ドアも窓も開かなくなった。\n水が胸の高さまで来たところで、意識が遠のいた。',
+      why:'車内の浸水は、水位の上昇とともに一気に進みます。脱出の機会は「止まった直後」だけ。アンダーパスには、そもそも入らないことです。', ph:'dim' } },
+    endSignal:{ end:{ type:'hurt', title:'助けは来たが、際どかった',
+      result:'通りかかった消防に助けられた。\nだが、あと数分遅ければ、ドアは開かなくなっていたところだった。',
+      why:'知らせることも大事ですが、水位は待ちません。開くうちに自分で降りて高い場所へ移ることが、先の行動です。', ph:'dim' } },
+    endAgain:{ end:{ type:'hurt', title:'また冠水に、突っ込んだ',
+      result:'進んだ先の冠水はもっと深く、車は止まった。\n今度は窓から脱出し、脚を負傷した。',
+      why:'一度止まれた場所が、正解でした。冠水の範囲は広がり続けます。「もう少し先」は、たいてい深くなっています。', ph:'dim' } },
+    endManhole:{ end:{ type:'hurt', title:'外れたマンホールに、足を',
+      result:'目印を頼りに進んだが、水の下で外れたマンホールのふたに足を取られかけた。\n転倒して全身ずぶ濡れになり、脚を負傷した。',
+      why:'浸水した道路は、側溝もマンホールも見えません。目印があっても、水の下の安全は保証されません。歩くなら、水のない場所まで引き返すのが先です。', ph:'dim' } },
+    endGlass:{ end:{ type:'hurt', title:'素足で、ガラスを踏んだ',
+      result:'感触を頼りに進んだが、水の下のガラス片で足の裏を切った。\nその場から動けなくなり、救助を待つことになった。',
+      why:'冠水した道路の下には、何が落ちているか分かりません。靴は脱がず、そもそも無理に渡らないことが原則です。', ph:'dim' } },
+    endSwim:{ end:{ type:'dead', title:'流れに、足を取られた',
+      result:'泳ぎ始めた途端、見えない流れに体を持っていかれた。\n歩道橋の階段には、たどり着けなかった。',
+      why:'冠水の流れは、見た目より速く強いものです。泳いで渡る発想は捨て、流れの弱い場所から高い所へ移ってください。', ph:'dim' } },
+    endStairsGrip:{ end:{ type:'hurt', title:'流されかけ、手すりにつかまった',
+      result:'迷っている間に流れが強くなり、流されかけた。\n歩道橋の階段の手すりに何とかつかまり、脚を負傷しながらも上がれた。',
+      why:'脱出の判断が遅れるほど、流れは強くなります。車を降りたら、迷わず高い場所へ。それ以外の選択肢は、その後です。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'高い場所で、待った',
+      result:'店内で雨が弱まるのを待った。\nアンダーパスでは、車が数台水没していた。',
+      why:'冠水したアンダーパスは、水深が読めず特に危険です。高い場所に車を止めて待つ判断が、車と命の両方を守りました。' } },
+    endSafeOut:{ end:{ type:'safe', title:'開くうちに、降りた',
+      result:'ドアが開くうちに車を降り、高い場所へ移った。\nその後、水位はさらに上がった。',
+      why:'車が水につかると、水圧でドアが開かなくなります。「まだ大丈夫」の数十分が、脱出の機会を奪います。' } },
+    endSafeBack:{ end:{ type:'safe', title:'危ないと判断して、戻った',
+      result:'駐車場へ引き返し、店内で待った。\n雨が弱まってから、無事に帰宅できた。',
+      why:'冠水路の途中で「危ない」と引き返す判断は、正解です。足元の見えない道を進むより、来た道を戻る方が安全です。' } },
+    endSafeStairs:{ end:{ type:'safe', title:'歩道橋の階段へ、移った',
+      result:'流れに逆らわず、歩道橋の階段へ移った。\n水位が下がるまで、そこで救助を待った。',
+      why:'車を降りたら、近くの高い場所へ移ること。歩道橋や高くなった地形が、その場の避難先になります。' } },
+    endSafeRoof:{ end:{ type:'safe', title:'屋根の上で、救助を待った',
+      result:'車の屋根に上がって待つ間に、水位はドアを越えた。\nやがて消防が来て、無事に救助された。',
+      why:'水位が上がる中では、車の屋根も有効な退避先です。降りる判断が早かったからこそ、屋根に上がる余裕がありました。' } }
+  }
+});
+</script>
+<script>
+/* ============ 津波-01 強い揺れのあと（T-01・詳細ケースB） ============ */
+CASES.push({
+  id:'t01', cat:'津波・その他', code:'津波-01', title:'海辺の町で、強い揺れ', place:'海岸から300mの自宅／休日の午後',
+  img:'img/t01.webp',
+  src:'気象庁「津波警報・注意報、津波情報、津波予報について」／首相官邸「防災の手引き｜津波の特徴と避難行動」／気象庁「地震・津波災害に備える」',
+  kaisetsu:[
+    '強い揺れ・弱くても長い揺れを感じたら、警報を待たずに避難を始める。震源が近いと、警報が到達に間に合わないことがある',
+    '避難は徒歩が原則。車は渋滞で避難の妨げになることがある',
+    '「ここなら安心」と思わず、より高い場所を目指す',
+    '津波は繰り返し襲い、後の波が高いこともある。警報・注意報が解除されるまで戻らない'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'海岸から300mの自宅。立っていられない強い揺れが、1分以上続いた。\n揺れは収まったが、スマホの警報はまだ鳴っていない。',
+      c:[['テレビをつけて、津波の情報を確認する','s2info'],
+         ['貴重品と避難袋を持って、車で高台へ向かう','s2car'],
+         ['最小限の持ち物で、徒歩で高台へ向かう','s2walk']],
+      to:'s2info' },
+    s2info:{ t:'テレビでは「津波警報が発表されました」と流れ始めた。\n確認に、数分を失った。',
+      c:[['今すぐ徒歩で、高台へ向かう','s2walk'],
+         ['車でなら間に合う。高台へ車で向かう','s2car'],
+         ['近くの鉄筋コンクリートの建物の上階へ駆け上がる','s3bldg']],
+      to:'s2car' },
+    s2walk:{ t:'徒歩で高台へ向かっている。\n海の方を見ると、潮が大きく引いて海底が見えている。',
+      c:[['珍しい光景だ。写真を撮って、海岸へ近づく','endPhoto'],
+         ['近くの3階建ての建物に入る','s3bldg'],
+         ['立ち止まらず、さらに高い場所を目指す','s3high']],
+      to:'s3high' },
+    s2car:{ t:'車で高台へ向かったが、避難の車で道が渋滞し、ほとんど進まない。\n海の方向では、潮が引いているのが見える。',
+      c:[['車を置いて、徒歩に切り替える','s3high'],
+         ['渋滞が動くのを待つ','endCarWait'],
+         ['脇道に入って、海沿いの道から回る','endCarSea']],
+      to:'endCarWait' },
+    s3bldg:{ t:'建物の3階まで上がった。\n津波避難ビルの標識は、この建物にはなかった。外では遠くで、波の音がし始めている。',
+      c:[['屋上へ出られるか探す','s3wave'],
+         ['もっと高い高台を目指して、建物を出る','endLeave'],
+         ['3階にとどまって、様子を見る','s3wave']],
+      to:'s3wave' },
+    s3high:{ t:'高台の避難場所に着いた。\n下では小さな第一波が来て、水が引いていった。警報は継続中だ。',
+      c:[['家の様子が心配だ。様子を見に戻る','endBack'],
+         ['高台にとどまり、解除の知らせを待つ','endSafe'],
+         ['もっと高い場所へ、念のため移動する','endSafe']],
+      to:'endSafe' },
+    s3wave:{ t:'第一波は、建物の2階の途中まで来て引いていった。警報は継続中。\n水は引いたが、町は水浸しだ。',
+      c:[['警報が解除されるまで、この建物にとどまる','endSafeBldg'],
+         ['水が引いた今なら、家へ戻れるはずだ','endBack'],
+         ['高台の避難場所へ、今のうちに移る','endSafeBldg']],
+      to:'endSafeBldg' },
+    endPhoto:{ end:{ type:'dead', title:'引いた海に、近づいた',
+      result:'潮が引いた海岸に近づいた、その直後だった。\n波は音もなく押し寄せ、逃げる間はなかった。',
+      why:'引き潮は津波の前ぶれの一つですが、引き潮から始まらない津波もあります。津波は、見てから逃げては間に合いません。', ph:'dim' } },
+    endCarWait:{ end:{ type:'dead', title:'車の中で、待った',
+      result:'渋滞の中で第一波が来た。\n車ごと押し流され、脱出が間に合わなかった。',
+      why:'車での避難は、渋滞で動けなくなる恐れがあります。津波からの避難は徒歩が原則。渋滞に捕まったら、車を置いて徒歩に切り替えることです。', ph:'dim' } },
+    endCarSea:{ end:{ type:'dead', title:'海沿いの道で、波に',
+      result:'海沿いの道へ回った先で、第一波に遭った。\n低い道には、逃げ場がなかった。',
+      why:'津波から逃げるとき、海に近づく道は選んではいけません。遠回りでも、海から離れる方向・高い方向へ進むのが原則です。', ph:'dim' } },
+    endLeave:{ end:{ type:'hurt', title:'移動の途中で、第一波',
+      result:'高台を目指して建物を出た、その途中で第一波が来た。\n建物の陰にしがみついて助かったが、全身を打って負傷した。',
+      why:'波の音が聞こえ始めたら、移動の時間は残っていません。その場で、できるだけ高い場所へ上がることが先です。', ph:'dim' } },
+    endBack:{ end:{ type:'dead', title:'引いた水に、安心した',
+      result:'家へ戻る途中、第二波が来た。\n第一波より大きな波で、逃げ切れなかった。',
+      why:'津波は繰り返し襲い、後から来る波の方が高くなることがあります。警報・注意報が解除されるまで、避難を続けてください。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'警報を待たず、高い場所へ',
+      result:'高台で解除まで待った。第二波、第三波が来たが、高台は無事だった。\n家には、津波が押し寄せていた。',
+      why:'震源が近い津波では、警報が到達に間に合わないことがあります。強い揺れを感じたら、情報の確認より先に、徒歩で高い場所へ。津波は繰り返し来て、後の波が高いこともあります。' } },
+    endSafeBldg:{ end:{ type:'safe', title:'建物の上で、待ち切った',
+      result:'警報が解除されるまで、建物の上にとどまった。\n波は数度来たが、3階には届かなかった。',
+      why:'避難ビルでなくても、その場で高い場所に上がり続ける判断が命を守ることがあります。そして解除までは、絶対に下へ戻らないこと。' } }
+  }
+});
+/* ============ 津波-02 注意報の海水浴（T-08） ============ */
+CASES.push({
+  id:'t08', cat:'津波・その他', code:'津波-02', title:'注意報が出た海水浴場', place:'海水浴場／真夏の昼',
+  img:'img/t08.webp',
+  src:'気象庁「津波警報・注意報、津波情報、津波予報について」',
+  kaisetsu:[
+    '津波注意報でも、海の中は速い流れに巻き込まれる。ただちに海から上がり、海岸から離れる',
+    '地震を感じなくても、警報・注意報が出たら避難する',
+    '海水浴場では、放送や監視員の指示に従い、高い場所へ移る',
+    '注意報・警報が解除されるまで、海に戻らない'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'海水浴場。沖で泳いでいると、監視塔から放送が入った。「津波注意報が発表されました」。\n地震は、感じていない。',
+      c:[['ただちに海から上がり、海岸から離れる','s2good'],
+         ['注意報だから、もう少し泳いでから上がる','s2late'],
+         ['周りの様子を見る。みんな泳いでいるようだ','s2late']],
+      to:'s2late' },
+    s2good:{ t:'海から上がった。砂浜では、監視員が高い場所への移動を呼びかけている。',
+      c:[['荷物は置いて、海岸から離れた高い場所へ','s3good'],
+         ['貴重品だけ持って行く。荷物を取りに戻る','s3late'],
+         ['近くの海の家で、様子を見る','s3late']],
+      to:'s3late' },
+    s2late:{ t:'海の中の流れが、急に速くなった気がする。\n足が沖へ引っ張られる。',
+      c:[['必死に岸へ向かって泳ぐ','s3hurt'],
+         ['浮いて、流れに身を任せて助けを待つ','endDrift'],
+         ['近くのブイにつかまる','endBuoy']],
+      to:'endDrift' },
+    s3good:{ t:'高い場所に着いた。海を見ると、波の引き方がいつもと違う。',
+      c:[['解除の放送があるまで、ここで待つ','endSafe'],
+         ['波は来ていないようだ。海へ様子を見に戻る','endBack'],
+         ['家族と合流するため、海岸沿いの道を歩く','endRoad']],
+      to:'endSafe' },
+    s3late:{ t:'海の家の近くで様子を見ていると、沖の波の形が変わってきた。\n監視員の笛が鳴り響いている。',
+      c:[['今すぐ走って、高い場所へ','endSafeLate'],
+         ['放送をもう一度聞いてから判断する','endListen'],
+         ['海の家の中なら安全だろう。中に入る','endShop']],
+      to:'endListen' },
+    s3hurt:{ t:'流れに逆らって泳ぎ切り、岸にたどり着いた。体力は限界に近い。',
+      c:[['砂浜で休まず、そのまま高い場所へ','endSafeHurt'],
+         ['疲れた。砂浜で少し休んでから動く','endRest'],
+         ['流された荷物を、波打ち際へ取りに戻る','endBack']],
+      to:'endRest' },
+    endDrift:{ end:{ type:'hurt', title:'沖へ流され、救助された',
+      result:'流れに身を任せている間に、沖へ流された。\n監視船に救助されたが、低体温で病院へ運ばれた。',
+      why:'津波注意報の段階でも、海の中では速い流れが発生します。「もう少し泳いでから」が、その流れに捕まる入口です。', ph:'dim' } },
+    endBuoy:{ end:{ type:'hurt', title:'ブイごと、流されかけた',
+      result:'ブイにつかまったが、流れでブイごと沖へ引かれた。\n監視員に引き上げられたが、全身が冷え切っていた。',
+      why:'速い流れの中では、浮いている物も流されます。流れを感じたら、物につかまるより先に、岸と高い場所を目指してください。', ph:'dim' } },
+    endBack:{ end:{ type:'dead', title:'様子を見に、戻った',
+      result:'戻った海岸で、思ったより速く波が押し寄せた。\n逃げる間はなかった。',
+      why:'津波は、見てから逃げては間に合いません。注意報・警報が解除されるまで、海には近づかないこと。', ph:'dim' } },
+    endRoad:{ end:{ type:'hurt', title:'海岸沿いの道で、波が越えてきた',
+      result:'家族と合流しようと海岸沿いの道を歩いていると、波が堤防を越えてきた。\n転倒して負傷したが、近くの建物に逃げ込めた。',
+      why:'避難の途中で、海に沿って移動するのは危険です。まず海岸から離れ、高い場所へ。その後の合流は、安全な場所から連絡を取り合ってください。', ph:'dim' } },
+    endListen:{ end:{ type:'hurt', title:'聞き直している間に、第一波',
+      result:'放送を聞き直している間に、第一波が海岸に届いた。\n逃げる途中で転倒し、脚を負傷した。',
+      why:'放送の意味は、最初の一報で十分です。「注意報＝海から上がる」。確認のための数分が、逃げる時間を奪います。', ph:'dim' } },
+    endShop:{ end:{ type:'hurt', title:'海の家は、波に壊れた',
+      result:'第一波で海の家は壊れ、がれきの中で負傷した。\n何とか脱出できたが、病院へ運ばれた。',
+      why:'海岸近くの軽い建物は、津波に耐えられません。「建物の中」が安全なのは、鉄筋コンクリートの高い建物だけです。', ph:'dim' } },
+    endRest:{ end:{ type:'hurt', title:'休んでいる間に、波が来た',
+      result:'砂浜で休んでいる間に波が押し寄せ、逃げ遅れた。\n波に足を取られて転倒し、負傷しながらも高台へたどり着いた。',
+      why:'岸に着いても、海岸にいる間は危険が続きます。休むのは、海岸から離れた高い場所に着いてからです。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'注意報で、海を出た',
+      result:'高い場所で待つ間に、小さな津波が海岸に届いた。\n海に残っていたら、流れに巻き込まれていたかもしれない。',
+      why:'津波注意報の段階でも、海の中では速い流れが発生します。「注意報だから大丈夫」ではなく、ただちに海から上がることが原則です。' } },
+    endSafeLate:{ end:{ type:'safe', title:'笛の音で、走り出した',
+      result:'遅れた分を取り戻すように走り、高い場所へ着いた。\nその直後、第一波が海岸に届いた。',
+      why:'様子見を始めてしまっても、気づいた時点で切り替えれば間に合うことがあります。遅れに気づいたら、その瞬間に走ることです。' } },
+    endSafeHurt:{ end:{ type:'safe', title:'限界の体力で、高台まで',
+      result:'消耗しながらも高い場所へたどり着いた。\nその後、小さな津波が海岸に届いた。',
+      why:'流れが速くなる前に海を出る判断が、本来の正解でした。次は、注意報の一報で上がってください。' } }
+  }
+});
+/* ============ 雷-01 公園の雷雨（L-01） ============ */
+CASES.push({
+  id:'l01', cat:'雷', code:'雷-01', title:'公園で急な雷雨', place:'公園／夕方',
+  img:'img/l01.webp',
+  src:'気象庁 リーフレット「竜巻・雷・急な大雨」',
+  kaisetsu:[
+    '木の下の雨宿りは大変危険（側撃雷）。木や電柱からは4m以上離れる',
+    '雷鳴が聞こえたら、建物の中か自動車へ避難する',
+    '避難できない場所では、物陰やくぼみで姿勢を低くする',
+    '雷鳴が遠くなっても、雷雲はすぐに近づいてくる。安全な場所にとどまる'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'公園で、急な雷雨に遭った。近くに大きな木と東屋がある。\n雷鳴が、だんだん近づいてくる。',
+      c:[['大木の下で雨宿りする。雨がしのげる','endTree'],
+         ['木から離れて、近くの建物の軒下へ走る','s2good'],
+         ['その場でしゃがみ込み、姿勢を低くする','s2low']],
+      to:'s2low' },
+    s2good:{ t:'建物の軒下に着いた。雷鳴はまだ近い。\n雨は強くなる一方だ。',
+      c:[['建物の中に入れてもらい、雷が遠ざかるまで待つ','s3good'],
+         ['雨が少し弱まった。今のうちに駅まで走る','endRun'],
+         ['軒下で、木の下にいる人に声をかける','s3good']],
+      to:'s3good' },
+    s2low:{ t:'開けた場所でしゃがんでいる。近くには木と、鉄製のベンチがある。',
+      c:[['ベンチから離れ、くぼみのある場所へ移る','s3low'],
+         ['ベンチの下にもぐり込む','endBench'],
+         ['傘を差してやり過ごす','endUmbrella']],
+      to:'s3low' },
+    s3good:{ t:'雷鳴が少し遠くなり、雨も弱まってきた。\nでも空はまだ暗い。',
+      c:[['雷鳴が聞こえなくなるまで、そのまま待つ','endSafe'],
+         ['もう大丈夫そうだ。公園へ戻る','endReturn'],
+         ['家族に電話して、迎えを頼む','endSafe']],
+      to:'endSafe' },
+    s3low:{ t:'くぼみで姿勢を低くしている。雷鳴は、まだ近い。',
+      c:[['このまま、雷が遠ざかるまで待つ','endSafe'],
+         ['雨が弱まった。今のうちに建物へ走る','endRun'],
+         ['木の下なら雨がしのげる。そちらへ移る','endTree']],
+      to:'endSafe' },
+    endTree:{ end:{ type:'dead', title:'木の下で、雷が落ちた',
+      result:'次の落雷は、すぐそばの大木に落ちた。\n幹から跳ねた電流に倒れ、そのまま意識を失った。',
+      why:'木への落雷は、幹を伝った電流が近くの人へ跳ぶ「側撃雷」を起こします。木の下の雨宿りは大変危険です。木や電柱からは4m以上離れてください。', ph:'dim' } },
+    endBench:{ end:{ type:'hurt', title:'ベンチの近くに、落雷',
+      result:'ベンチの近くに雷が落ち、もぐり込んでいた体に衝撃が走った。\n感電の症状で、病院へ運ばれた。',
+      why:'金属製のベンチや遊具の近くは、落雷の電流が伝わりやすい場所です。避難できないときは、物から離れたくぼみで姿勢を低くすること。', ph:'dim' } },
+    endUmbrella:{ end:{ type:'hurt', title:'傘を掲げた直後に、落雷',
+      result:'傘を高く差した直後、近くに雷が落ちた。\n手がしびれて倒れ、病院で診察を受けた。',
+      why:'高い位置に物を掲げることは、雷を引き寄せる形になります。雷雨の屋外では、傘は低く、体はもっと低く。', ph:'dim' } },
+    endRun:{ end:{ type:'hurt', title:'走っている途中で、近くに落雷',
+      result:'雨が弱まった隙に走り出したが、近くに雷が落ちた。\n衝撃で転倒し、耳鳴りと打撲で病院へ運ばれた。',
+      why:'雷鳴が近い間は、まだ危険の只中です。「雨が弱まった」は「雷が遠ざかった」ではありません。雷鳴が聞こえなくなるまで、安全な場所で待ってください。', ph:'dim' } },
+    endReturn:{ end:{ type:'hurt', title:'戻った直後に、再び落雷',
+      result:'公園へ戻った直後、雷雲が戻ってきて近くに落ちた。\n飛んだ破片で負傷した。',
+      why:'雷雲は、遠ざかったと思ってもすぐ近づいてきます。雷鳴が遠いうちは、安全な場所にとどまるのが原則です。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'木から離れ、待ち切った',
+      result:'雷が遠ざかるまで、安全な場所で待った。\n公園の大木には、落雷の跡が残っていた。',
+      why:'木の下の雨宿りは、側撃雷で大変危険です。木や電柱から4m以上離れ、建物や車へ避難を。雷鳴が遠くても、雷雲はすぐ近づいてきます。' } }
+  }
+});
+</script>
+<script>
+/* ============ 大雪-01 立ち往生（H-08）※原資料で再確認済み ============ */
+CASES.push({
+  id:'h08', cat:'津波・その他', code:'大雪-01', title:'雪に埋もれる車', place:'山道／大雪の夜',
+  img:'img/h08.webp',
+  src:'国土交通省「大雪時の道路交通確保対策 中間とりまとめ」（2018年5月・2021年3月改定）／JAFユーザーテスト（2015年2月16日実施）',
+  kaisetsu:[
+    'マフラー周りが雪で塞がれると、排気が車内に入り一酸化炭素中毒になる',
+    'マフラー周辺は定期的に除雪する。除雪なしでは、窓を開けるだけでは防げない（JAFユーザーテスト）',
+    '車内で待つときは、できるだけエンジンを切る',
+    '頭痛や吐き気は一酸化炭素中毒のサイン。すぐにエンジンを止めて換気し、外の空気を吸う'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'大雪の夜、山道で車が立ち往生した。前後の車も動かない。\n雪は降り続き、車が少しずつ埋もれていく。',
+      c:[['エンジンをかけ続けて、暖房で暖を取る','s2engine'],
+         ['マフラー周りの雪を掘ってから、エンジンをかける','s2good'],
+         ['エンジンを切って、毛布にくるまって待つ','s2cold']],
+      to:'s2engine' },
+    s2engine:{ t:'エンジンをかけ続けて1時間。車内は暖かいが、雪で車の後ろ側が埋もれてきた。\n少し頭が重い気もする。',
+      c:[['気のせいだろう。このまま暖房で待つ','endCO'],
+         ['マフラー周りを掘りに、外へ出る','s3good'],
+         ['窓を少し開けて換気し、エンジンはかけ続ける','endWindow']],
+      to:'endCO' },
+    s2good:{ t:'マフラー周りは掘った。エンジンをかけて暖を取りながら、救援を待つ。\n雪はまだ降り続いている。',
+      c:[['定期的に外へ出て、マフラー周りを掘り直す','s3good'],
+         ['一度掘ったから、もう大丈夫なはずだ','s3risk'],
+         ['燃料を節約するため、エンジンを切って寝る','s3sleep']],
+      to:'s3risk' },
+    s2cold:{ t:'エンジンを切って、毛布にくるまっている。寒さで眠気が来る。\nスマホの電池は残り少ない。',
+      c:[['時々エンジンをかけ、その前にマフラーを確認する','s3good'],
+         ['寒さに耐えて、このまま朝まで待つ','endCold'],
+         ['近くの民家まで歩いて、助けを求める','endWalk']],
+      to:'endCold' },
+    s3good:{ t:'数時間が過ぎた。救援の除雪車の音が、遠くで聞こえ始めた。\nマフラーの除雪を続けたおかげで、車内の空気は澄んでいる。',
+      c:[['救援が来るまで、除雪と換気を続ける','endSafe'],
+         ['暖かいから、エンジンをかけたまま少し寝る','endSleepCO'],
+         ['除雪車に合図して、自分の車を知らせる','endSafe']],
+      to:'endSafe' },
+    s3risk:{ t:'しばらくマフラーを掘っていない。車の後ろは、また雪に埋もれ始めている。\n少し吐き気がする。',
+      c:[['吐き気は危ないサインだ。エンジンを止めて換気し、マフラーを掘る','endSafeRisk'],
+         ['もう少しで救援が来る。このまま待つ','endCO2'],
+         ['窓を全開にして、エンジンをかけ続ける','endWindow']],
+      to:'endCO2' },
+    s3sleep:{ t:'エンジンを切って仮眠した。寒さで目が覚めた。\n雪はまだ降っている。',
+      c:[['目覚ましをかけて、短く仮眠を続ける','endSafeSleep'],
+         ['エンジンをかけて暖かくしてから寝る','endSleepCO'],
+         ['毛布を重ねて、体を動かしながら待つ','endSafeSleep']],
+      to:'endSafeSleep' },
+    endCO:{ end:{ type:'dead', title:'眠気が、サインだった',
+      result:'頭の重さは、一酸化炭素中毒の始まりだった。\nやがて強い眠気に襲われ、そのまま意識を失った。',
+      why:'マフラーが雪で塞がれると、行き場のない排気が車内に入ります。一酸化炭素は無色無臭で、症状は頭痛・吐き気・眠気。気づいたときには動けなくなることがあります。', ph:'dim' } },
+    endCO2:{ end:{ type:'dead', title:'掘り直しを、後回しにした',
+      result:'吐き気は一酸化炭素中毒の症状だった。\n救援が着く前に、車の中で意識を失った。',
+      why:'雪が降り続く間、マフラーは再び埋もれていきます。一度掘って終わりではなく、定期的な除雪が必要です。頭痛や吐き気が出たら、まずエンジンを止めて換気してください。', ph:'dim' } },
+    endWindow:{ end:{ type:'hurt', title:'窓を開けても、防げなかった',
+      result:'窓を開けて換気したつもりだったが、濃度は上がり続けた。\n頭痛と吐き気で救助を呼び、病院へ運ばれた。',
+      why:'JAFのユーザーテストでは、マフラー周りを除雪しない条件では、窓を少し開けても一酸化炭素の濃度は上がり続けました。効くのは、換気より先にマフラーの除雪です。', ph:'dim' } },
+    endSleepCO:{ end:{ type:'hurt', title:'寝ている間に、濃度が上がった',
+      result:'エンジンをかけたまま眠り、頭痛で目が覚めた。\nマフラーは雪に埋もれており、一酸化炭素中毒で病院へ運ばれた。',
+      why:'寝ている間は、頭痛や吐き気のサインに気づけません。エンジンをかけて寝る前に、マフラーの確認は必須。できれば、エンジンを切って暖を取る工夫を。', ph:'dim' } },
+    endCold:{ end:{ type:'hurt', title:'寒さで、体温が落ちた',
+      result:'エンジンを切ったまま朝を待ったが、低体温の症状が出た。\n救援に発見され、病院へ運ばれた。',
+      why:'エンジンを切る判断自体は一酸化炭素対策として正しいのですが、真冬の車内では低体温も現実の危険です。マフラーを確認したうえで、時々エンジンをかけて暖を取る使い分けが必要です。', ph:'dim' } },
+    endWalk:{ end:{ type:'hurt', title:'吹雪で、道を見失いかけた',
+      result:'民家を目指して歩いたが、吹雪で方向が分からなくなった。\n何とか車まで戻れたが、全身が冷え切っていた。',
+      why:'吹雪の中の徒歩移動は、数百メートルでも遭難の危険があります。車は目印であり、シェルターです。原則、車を離れないでください。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'マフラーを掘り続けた',
+      result:'朝方、除雪車と救援が到着した。\n車内の空気はずっと澄んでいて、体調も崩さなかった。',
+      why:'雪でマフラーが塞がれると、排気が車内に入り、一酸化炭素中毒を起こします。JAFのテストでは、除雪しなければ短時間で危険な濃度に達し、窓を開けるだけでは防げませんでした。定期的な除雪と、できるだけエンジンを切ることが命を守ります。' } },
+    endSafeRisk:{ end:{ type:'safe', title:'吐き気で、気づいた',
+      result:'エンジンを止めて換気し、マフラーを掘り直した。\n吐き気は少しずつ収まり、救援の到着まで持ちこたえた。',
+      why:'頭痛や吐き気は、一酸化炭素中毒のサインです。「気のせい」と流さず、エンジン停止・換気・除雪に切り替えたことが正解でした。' } },
+    endSafeSleep:{ end:{ type:'safe', title:'切ったまま、夜を越えた',
+      result:'寒さで何度も目が覚めたが、救援が到着するまで持ちこたえた。\n一酸化炭素の心配のない夜だった。',
+      why:'エンジンを切れば、一酸化炭素の危険は断てます。毛布や防寒着で暖を保ち、体を動かして低体温を防ぐこととセットです。' } }
+  }
+});
+/* ============ 竜巻-01 前兆（H-10） ============ */
+CASES.push({
+  id:'h10', cat:'津波・その他', code:'竜巻-01', title:'黒い雲と、ゴーという音', place:'自宅の玄関先／夕方',
+  img:'img/h10.webp',
+  src:'気象庁 リーフレット「竜巻・雷・急な大雨」',
+  kaisetsu:[
+    '竜巻の前兆（黒い雲・ゴーという音・飛来物）を感じたら、頑丈な建物の中へ避難する',
+    '屋内では、窓のない部屋（家の中心部に近い1階）へ移り、窓から離れる',
+    '雨戸を閉め、カーテンを引く。飛来物に注意する',
+    '車や物置・プレハブなどの仮設の建物の中は危険'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'夕方、空が急に暗くなった。黒い雲が渦を巻き、遠くでゴーという音がしている。\n風で小枝が飛んできた。自宅の玄関先にいる。',
+      c:[['窓を開けて、外の様子をよく見る','endWindow'],
+         ['家の中へ入り、窓から離れる','s2good'],
+         ['車に乗って、この場所から離れる','s2car']],
+      to:'s2good' },
+    s2good:{ t:'家に入った。風の音が大きくなってきた。\n家の中のどこにいるかで、安全性が変わる。',
+      c:[['1階の中心に近い、窓のない部屋へ移る','s3good'],
+         ['2階の窓際で、竜巻の進路を見張る','endGlass'],
+         ['物置の自転車が心配だ。外へ出る','endOutside']],
+      to:'s3risk' },
+    s2car:{ t:'車で離れようとしたが、風で物が飛び交い、道には倒れた看板もある。',
+      c:[['危ない。近くの頑丈な建物に車を寄せ、中へ逃げ込む','s3good'],
+         ['このまま車で逃げ切る','endCar'],
+         ['車を止めて、車内で頭を下げてやり過ごす','endInCar']],
+      to:'endInCar' },
+    s3good:{ t:'窓のない部屋に移った。雨戸の閉まる音が聞こえる。\n家が小さく揺れ、屋根の上で何かが転がる音がした。',
+      c:[['頭を守って、過ぎ去るまでじっと待つ','endSafe'],
+         ['音が止んだ気がする。外へ確認に出る','endCheck'],
+         ['家族に電話して、無事を知らせる','endSafe']],
+      to:'endSafe' },
+    s3risk:{ t:'リビングの窓の近くにいる。風圧で、窓ガラスがたわんでいる。',
+      c:[['窓から離れて、家の中心の部屋へ移る','endSafeRoom'],
+         ['窓が割れないよう、内側から押さえる','endGlass'],
+         ['カーテンだけ閉めて、その場に残る','endGlass']],
+      to:'endGlass' },
+    endWindow:{ end:{ type:'hurt', title:'窓のそばで、飛来物',
+      result:'窓のそばで様子を見ていると、飛来物が窓を叩いた。\nガラスの破片で、腕と顔を負傷した。',
+      why:'竜巻では、飛来物と割れたガラスが最も身近な凶器です。前兆を感じたら、様子見ではなく、まず窓から離れてください。', ph:'dim' } },
+    endGlass:{ end:{ type:'hurt', title:'窓ガラスが、割れた',
+      result:'風圧に耐えきれず、窓ガラスが割れた。\n破片で腕を負傷し、病院で手当てを受けた。',
+      why:'窓際は、竜巻で最も危険な場所の一つです。屋内では、窓のない中心部の部屋へ。雨戸とカーテンは、破片の飛散を抑えます。', ph:'dim' } },
+    endOutside:{ end:{ type:'dead', title:'外に出た、その直後',
+      result:'物置へ向かって外に出た直後、飛んできた板が当たった。\nその場に倒れ、意識を失った。',
+      why:'竜巻の飛来物は、人の力では避けられません。前兆を感じたら、物の心配より先に、頑丈な建物の中へ入ることです。', ph:'dim' } },
+    endCar:{ end:{ type:'dead', title:'車ごと、横風にあおられた',
+      result:'強い風にあおられて車が横転し、飛来物が窓を割った。\n閉じ込められた車の中で、意識を失った。',
+      why:'車は竜巻の風と飛来物に弱く、避難先にはなりません。竜巻から逃げるときは、車を降りて頑丈な建物の中へ。', ph:'dim' } },
+    endInCar:{ end:{ type:'hurt', title:'車内で、ガラスが割れた',
+      result:'頭を下げてやり過ごしたが、飛来物で窓ガラスが割れた。\n破片で負傷し、病院へ運ばれた。',
+      why:'車内は、飛来物とガラスから体を守れません。前兆の段階で、頑丈な建物の中へ入るのが原則です。', ph:'dim' } },
+    endCheck:{ end:{ type:'hurt', title:'確認に出て、遅れて飛んできた瓦',
+      result:'音が止んだと思って外へ出た直後、遅れて飛んできた瓦が落ちてきた。\n肩を負傷した。',
+      why:'竜巻の通過直後も、飛来物や落下物が残ります。「止んだ気がする」ではなく、完全に過ぎ去るまで建物の中で待ってください。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'窓のない部屋で、やり過ごした',
+      result:'竜巻は数分で過ぎた。近所では屋根瓦や看板が飛んでいたが、家の中心の部屋にいた家族は無事だった。',
+      why:'竜巻では飛来物が最も危険です。頑丈な建物の中、窓のない中心部の部屋へ移り、窓から離れること。様子を見に外へ出たり、窓際に立つのは禁物です。' } },
+    endSafeRoom:{ end:{ type:'safe', title:'窓から離れて、中心の部屋へ',
+      result:'中心の部屋へ移った直後、リビングの窓ガラスが割れた。\n移っていなければ、破片を浴びていたところだった。',
+      why:'竜巻の風圧では、窓ガラスはいつ割れるか分かりません。窓から離れる判断は、迷わず、すぐが正解です。' } }
+  }
+});
+/* ============ 熱中症-01 車内の子ども（H-04） ============ */
+CASES.push({
+  id:'h04', cat:'津波・その他', code:'熱中症-01', title:'5分だけ、車に残すか', place:'コンビニの駐車場／真夏の昼',
+  img:'img/h04.webp',
+  src:'富士見市「熱中症にご注意ください！」（環境省・厚生労働省資料を出典として掲載）',
+  kaisetsu:[
+    '車内は短時間で気温が上がる。たとえ短時間でも、小さな子どもだけを車内に残すことは絶対にしない',
+    '「窓を少し開ける」「日陰に止める」では防げない',
+    '寝ている子どもも、必ず一緒に連れて行く',
+    'ぐったりして自力で水が飲めない状態は、ためらわず119番'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'真夏の昼、コンビニに寄った。買い物は5分のつもり。\n後部座席では、2歳の子どもが寝ている。外は35度を超えている。',
+      c:[['寝ている子どもを、そのまま車に残して行く','s2bad'],
+         ['子どもを起こして、一緒に連れて行く','s2good'],
+         ['窓を少し開けて、エアコンをかけたまま行く','s2ac']],
+      to:'s2bad' },
+    s2bad:{ t:'店内は混んでいて、レジに思ったより時間がかかっている。\n5分のつもりが、10分近く経った。',
+      c:[['買い物を中断して、すぐ車へ戻る','s3bad'],
+         ['あと少しだ。レジを済ませてから戻る','endLate'],
+         ['店員に声をかけて、レジを早めてもらう','s3bad']],
+      to:'endLate' },
+    s2ac:{ t:'エアコンをかけたまま店に入った。レジは混んでいる。',
+      c:[['エンジンが止まっていないか心配だ。すぐ確認に戻る','s3ac'],
+         ['エアコンが効いているから、ゆっくり買い物する','endACStop'],
+         ['買い物を手早く済ませて戻る','s3ac']],
+      to:'s3ac' },
+    s2good:{ t:'子どもを抱いて店に入った。少し重いが、買い物は済んだ。\n駐車場では、救急車が別の車のそばに止まっている。',
+      c:[['救急隊員に、状況を聞いてみる','endSafeLesson'],
+         ['気にせず、車に戻って出発する','endSafe'],
+         ['自分の車の車内温度を確かめる','endSafeTemp']],
+      to:'endSafe' },
+    s3bad:{ t:'車に戻ると、車内は蒸し風呂のようだ。\n子どもは顔を赤くして、ぐったりしている。',
+      c:[['すぐに子どもを涼しい場所へ移し、119番する','endCall'],
+         ['まず水を飲ませて、様子を見る','endWater'],
+         ['エアコンを全開にして、家へ急ぐ','endDrive']],
+      to:'endWater' },
+    s3ac:{ t:'車に戻ると、エンジンはかかっていて、車内は涼しい。子どもは眠ったままだ。',
+      c:[['無事でよかった。このまま出発する','endSafeAC'],
+         ['店に戻って、もう少し買い物をする','endACStop'],
+         ['子どもを連れて、残りの買い物をする','endSafe']],
+      to:'endSafeAC' },
+    endLate:{ end:{ type:'hurt', title:'あの数分が、病院行きになった',
+      result:'車に戻ると、子どもはぐったりしていた。熱中症で救急搬送され、入院することになった。\n幸い、一命は取り留めた。',
+      why:'車内の温度は、短時間で命に関わる高さまで上がります。「レジを済ませてから」の数分が、その差になりました。子どもだけを車内に残すことは、絶対にしないでください。', ph:'dim' } },
+    endACStop:{ end:{ type:'hurt', title:'エンジンは、止まっていた',
+      result:'戻ると、何かの拍子にエンジンが止まっていて、車内は高温になっていた。\n子どもは熱中症で救急搬送された。幸い、一命は取り留めた。',
+      why:'エアコンをかけたままにしても、キーの持ち出しや誤操作でエンジンが止まることはあります。「機械が守ってくれる」前提で、子どもを残してはいけません。', ph:'dim' } },
+    endCall:{ end:{ type:'hurt', title:'すぐ119番して、間に合った',
+      result:'涼しい場所へ移して119番し、救急隊の指示で体を冷やした。\n子どもは救急搬送され、一命を取り留めた。',
+      why:'ぐったりして自力で水が飲めない状態は、熱中症の危険な段階です。様子見ではなく、涼しい場所への移動と119番が先です。', ph:'dim' } },
+    endWater:{ end:{ type:'hurt', title:'様子見で、搬送が遅れた',
+      result:'水を飲ませようとしたが、ぐったりしてうまく飲めなかった。\n状態が悪化してから搬送され、入院が長引いた。',
+      why:'自力で水分が摂れない状態は、ためらわず救急車を呼ぶ段階です。「まず水」は、反応のある軽症のときだけの対応です。', ph:'dim' } },
+    endDrive:{ end:{ type:'hurt', title:'家へ急いだ分、遅れた',
+      result:'エアコンを全開にして家へ急いだが、途中で子どもの様子がさらに悪くなった。\n結局、救急搬送され入院した。',
+      why:'重い熱中症では、移動より先に救急要請と冷却です。119番すれば、到着までの冷やし方も指示してもらえます。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'5分でも、連れて行った',
+      result:'買い物は少し面倒になったが、子どもは元気なままだった。',
+      why:'車内の温度は、短時間で命に関わる高さまで上がります。「5分だけ」「寝ているから」は通用しません。子どもだけを車内に残すことは、絶対にしないでください。' } },
+    endSafeLesson:{ end:{ type:'safe', title:'隣の車の、救急車',
+      result:'救急隊員によると、その車では子どもが車内に残され、熱中症で搬送されたところだった。\n自分の子を抱いた腕に、力が入った。',
+      why:'車内の温度は、短時間で命に関わる高さまで上がります。「5分だけ」「寝ているから」は通用しません。子どもだけを車内に残すことは、絶対にしないでください。' } },
+    endSafeTemp:{ end:{ type:'safe', title:'数分で、車内は40度近く',
+      result:'買い物の間に日なたへ移った車内は、短時間でも40度近くまで上がっていた。\n連れて行って正解だった。',
+      why:'車内の温度上昇は、想像よりずっと速いものです。日陰や窓開けでは防げません。子どもは、必ず一緒に連れて行ってください。' } },
+    endSafeAC:{ end:{ type:'safe', title:'無事だった。でも、次はしない',
+      result:'今回はエンジンが止まらず、子どもは無事だった。\nだが、止まる可能性は常にある。次からは連れて行くと、心に決めた。',
+      why:'エアコンが効いていても、エンジン停止の可能性は残ります。「無事だった」は結果論。子どもだけを車内に残さないことが、唯一の確実な予防です。' } }
+  }
+});
+/* ============ 地震-04 運転中の地震（E-09） ============ */
+CASES.push({
+  id:'e09', cat:'地震', code:'地震-04', title:'運転中に、大きな揺れ', place:'街中の道路／走行中',
+  img:'img/e09.webp',
+  src:'首相官邸「防災の手引き｜地震への備えと身の守り方」',
+  kaisetsu:[
+    '運転中に地震を感じたら、急ハンドル・急ブレーキを避け、緩やかに減速する',
+    'ハザードランプを点けて、道路の左側に停止する',
+    'エンジンを止め、ラジオなどで情報を聞く',
+    '車を離れるときは、キーを付けたままにする。緊急車両が動かせるようにするため'
+  ],
+  start:'s1',
+  nodes:{
+    s1:{ t:'街中を車で走行中、大きな揺れを感じた。前の車がふらついている。\n信号はまだ青だ。',
+      c:[['急ブレーキで、その場に止まる','s2brake'],
+         ['ハザードを点けて、緩やかに減速する','s2good'],
+         ['揺れが収まるまで、そのまま走り続ける','s2keep']],
+      to:'s2brake' },
+    s2good:{ t:'緩やかに減速できた。道路の左側に寄せられる場所を探している。',
+      c:[['左側に寄せて止まり、エンジンを止める','s3good'],
+         ['高架の下で止まって、揺れをやり過ごす','s3under'],
+         ['交差点の真ん中で止まる','s3road']],
+      to:'s3good' },
+    s2brake:{ t:'急ブレーキをかけた。後ろの車がクラクションを鳴らして急接近し、間一髪で止まった。\n揺れは続いている。',
+      c:[['ハザードを点け直し、ゆっくり左へ寄せる','s3good'],
+         ['危ないので、車を降りて歩道へ逃げる','s3road'],
+         ['そのまま車内で、頭を下げて待つ','s3road']],
+      to:'s3road' },
+    s2keep:{ t:'走り続けているが、道路の段差で車が跳ね、看板が落ちてくるのが見えた。',
+      c:[['やはり止まる。ハザードを点けて左へ寄せる','s3good'],
+         ['落ち着いて、目的地まで走り切る','endSign'],
+         ['スピードを上げて、早く抜ける','endSpeed']],
+      to:'endSign' },
+    s3good:{ t:'左側に止めて、エンジンを止めた。ラジオから地震情報が流れ始めた。\n揺れは収まってきた。',
+      c:[['ラジオで情報を聞き、車内で待機する','endSafe'],
+         ['車を置いて、徒歩で帰宅を始める','s3leave'],
+         ['エンジンをかけ直して、出発する','endRestart']],
+      to:'endSafe' },
+    s3leave:{ t:'車を置いて帰ることにした。車のキーはどうするか。',
+      c:[['キーを付けたままにして、車を離れる','endSafeKey'],
+         ['キーを抜いて、ドアをロックしていく','endKey'],
+         ['サイドブレーキだけかけて、キーは持っていく','endKey']],
+      to:'endKey' },
+    s3under:{ t:'高架の下に止まった。頭上では、高架の継ぎ目から小さな破片が落ちてきている。',
+      c:[['危ない。ゆっくり前進して、高架の下から出る','endSafeOut'],
+         ['揺れが収まるまで、このまま待つ','endDebris'],
+         ['車を降りて、高架の柱の陰に隠れる','endDebris']],
+      to:'endDebris' },
+    s3road:{ t:'車は道の途中で止まっている。周りでは、まだ車が動いている。',
+      c:[['ハザードを点けて、左へ寄せ直す','endSafeOut'],
+         ['そのまま車内で待つ','endRear'],
+         ['車を降りて、建物から離れた場所で待つ','endSafeOut']],
+      to:'endRear' },
+    endSign:{ end:{ type:'hurt', title:'落下物が、フロントガラスへ',
+      result:'走り続けた先で、落ちてきた看板がフロントガラスを叩いた。\n車は止まり、破片で手を負傷した。',
+      why:'揺れている道路は、段差・落下物・他車の乱れが重なります。走り続けることは、危険の中に留まり続けることです。', ph:'dim' } },
+    endSpeed:{ end:{ type:'hurt', title:'段差で、ハンドルを取られた',
+      result:'速度を上げた直後、道路の段差でハンドルを取られた。\n縁石に乗り上げて止まり、首を痛めた。',
+      why:'地震で傷んだ道路では、速度がそのまま事故の大きさになります。急ぐほど危険が増える場面です。', ph:'dim' } },
+    endRestart:{ end:{ type:'hurt', title:'出発した先で、余震と渋滞',
+      result:'出発したが、余震と避難の車で身動きが取れなくなった。\n落下物を避けきれず、車と腕を傷めた。',
+      why:'揺れが収まった直後は、余震と混乱の只中です。ラジオで情報を聞き、安全が確認できるまで、その場で待機するのが原則です。', ph:'dim' } },
+    endKey:{ end:{ type:'hurt', title:'キーが、通行を止めた',
+      result:'救急車が通る必要が生じたが、キーのない車は動かせなかった。\n消防が移動させるのに時間がかかり、近所の人たちにも迷惑をかけた。',
+      why:'車を離れるときは、キーを付けたままにするのがルールです。緊急車両の通行のために、誰でもすぐ動かせる状態にしておきます。', ph:'dim' } },
+    endDebris:{ end:{ type:'hurt', title:'高架の下で、落下物',
+      result:'高架の継ぎ目から落ちてきた破片が、車を直撃した。\n車内で頭を下げていたが、衝撃で首と肩を痛めた。',
+      why:'高架や橋の下は、落下物の危険がある場所です。止まる場所は、建物や構造物から離れた、開けた場所を選んでください。', ph:'dim' } },
+    endRear:{ end:{ type:'hurt', title:'道の真ん中で、追突されかけた',
+      result:'道の途中で止まったままでいたため、後ろから来た車に追突されかけた。\n間一髪で避けられたが、車の後部が接触で傷んだ。',
+      why:'止まるなら、左側へ寄せてから。道の真ん中の停車は、後続車と緊急車両の両方の妨げになります。', ph:'dim' } },
+    endSafe:{ end:{ type:'safe', title:'緩やかに止め、左に寄せた',
+      result:'揺れが収まるまで車内で情報を聞いた。\n道路は、緊急車両が通れる状態が保たれていた。',
+      why:'運転中の地震では、急ブレーキが追突のもとです。ハザードを点けて緩やかに減速し、左側に停止。車を離れるときは、緊急車両が動かせるようキーを付けたままにします。' } },
+    endSafeKey:{ end:{ type:'safe', title:'キーを付けたまま、離れた',
+      result:'徒歩で帰宅した。後から聞くと、救急車の通行のために、消防が車を少し動かしてくれていた。',
+      why:'キーを付けたままにしておくことで、緊急時に誰でも車を動かせます。地震で車を置くときの、大事なルールです。' } },
+    endSafeOut:{ end:{ type:'safe', title:'危険な場所から、出た',
+      result:'ゆっくり前進して、開けた場所に止め直した。\n余震が来たが、落下物のない場所でやり過ごせた。',
+      why:'止まる場所の選び直しも、安全の一部です。高架の下や建物のそばを避け、開けた場所へ。それが落下物から身を守ります。' } }
+  }
+});
+showTitle();
+</script>
+</body>
+</html>
