@@ -252,6 +252,47 @@ n8: { msgs:[
   {t:'だから言ったじゃん、最初から怪しいって', fx:{hard:2}, next:'FIN'},
   {t:'リーダーに相談してみなよ、辞めるかどうか', fx:{join:1}, next:'FIN'},
  ]},
+t1: { msgs:[
+  {k:'t', s:'出ていく方？', time:'21:16'},
+  {k:'t', s:'ドリンクの仕入れが月だいたい5万。セミナーと交通費で1万くらい'},
+  {k:'t', s:'でも、これは先行投資だから。始めたばっかりの今が一番きついだけで、そのうち回収できる'},
+ ], choices:[
+  {t:'ちょっと一緒に計算していい？収入3,000円、支出6万って、2ヶ月で…', fx:{calc:2}, next:'t2'},
+  {t:'先行投資って、いつ回収できる計算なの？', fx:{calc:1}, next:'t2'},
+  {t:'それ、もう赤字じゃん', fx:{hard:2}, next:'t2'},
+  {t:'そっか…。大地が考えて決めたことなら、応援するよ', fx:{hear:1}, next:'t2'},
+ ]},
+t2: { msgs:[
+  {k:'t', s:'……'},
+  {k:'t', s:'数字だけ見たら、そうなるけどさ', time:'21:19'},
+  {k:'t', s:'リーダーが言ってたんだ。「最初の半年は種まき。ここで辞めるのが一番もったいない」って'},
+  {k:'t', s:'俺も、もう少しだけ頑張ってみようと思う'},
+ ], choices:[
+  {t:'種まきに月6万は、高くない？', fx:{calc:1}, next:'t3'},
+  {t:'せめて「いつまでに結果が出なかったら止める」って、区切りだけ決めてからにしない？', fx:{calc:1, heart:1}, next:'t3'},
+  {t:'その言葉、辞めさせないために用意された言葉に聞こえるけど', fx:{hard:1}, next:'t3'},
+  {t:'分かった。何かあったら、言ってな', fx:{hear:1, heart:1}, next:'t3'},
+ ]},
+t3: { msgs:[
+  {k:'t', s:'ひさしぶり', time:'3週間後 20:41'},
+  {k:'img', s:'stock'},
+  {k:'t', s:'見て、ランク上がった！今月は思い切って10万仕入れた'},
+  {k:'t', s:'カードで回したけど、来月は紹介が2人増える予定だから大丈夫'},
+  {k:'t', s:'あとさ、お前にも本格的に話したいことがある。今度、セミナーに一緒に行かない？'},
+ ], choices:[
+  {t:'大地、3週間で在庫が増えてる。これ以上は危ないって', fx:{hard:1}, next:'t4'},
+  {t:'行かない。…でも、大地とはこの先も友達でいたい', fx:{heart:1}, next:'t4'},
+  {t:'セミナーの前に、2人で消費者センターに相談だけ行ってみない？', fx:{calc:1, heart:1}, next:'t4'},
+  {t:'…話だけなら、聞くよ', fx:{join:1}, next:'t4'},
+ ]},
+t4: { msgs:[
+  {k:'t', s:'はは、相変わらず心配性だな', time:'21:02'},
+  {k:'t', s:'大丈夫だって。来月には結果出すから、見てて'},
+  {k:'t', s:'セミナーの件、また連絡するわ'},
+ ], choices:[
+  {t:'……分かった。無理だけは、するなよ', fx:{}, next:'TFIN'},
+  {t:'（何も言えなかった）', fx:{}, next:'TFIN'},
+ ]},
   },
   endings: {
   win: { mark:'WIN ― 辞めさせられた', cls:'win', title:'3週間後',
@@ -589,8 +630,8 @@ function renderChoices(choices){
       if(c.fx){ for(const k in c.fx){ F[k]+=c.fx[k]; } }
       choicesEl.innerHTML='';
       await sleep(650);
-      if(BUILD.trial && P.id==='daichi' && c.next==='n5'){ trialEnd(); return; }
-      if(c.next==='FIN'){ finish(); } else { playNode(c.next); }
+      if(BUILD.trial && P.id==='daichi' && c.next==='n5'){ playNode('t1'); return; }
+      if(c.next==='FIN'){ finish(); } else if(c.next==='TFIN'){ trialFinish(); } else { playNode(c.next); }
     };
     choicesEl.appendChild(b);
   });
@@ -629,14 +670,23 @@ function finish(){
     + '<button class="btn ghost" onclick="location.reload()">タイトルに戻る</button>';
   es.classList.add('on');
 }
-function trialEnd(){
+function trialFinish(){
   const es = document.getElementById('endScreen');
-  es.innerHTML = '<div class="endmark">無料体験はここまで</div>'
-    + '<h1>この先は、製品版で</h1>'
-    + '<p>大地との応酬は、まだ始まったばかり。収支の計算、リーダーの車、在庫の山、そして「1ケースだけ買って」という頼み。どう返せば、大地は辞められるのか。</p>'
-    + '<p>製品版では、大地の全編に加えて、先輩・健吾（投資・モノなしマルチ型）と後輩・涼介（暗号資産型）の2人も収録。全3人の結末と解説が遊べます。</p>'
-    + '<div class="debrief"><p>製品版（全3パターン・800円）は note で販売しています。記事のリンクから製品版ページを開けます。</p></div>'
-    + '<button class="btn" onclick="location.reload()">タイトルに戻る</button>';
+  let lead;
+  if(F.hard>=4){ lead = '正しさは、届かなかった。'; }
+  else if(F.calc>=4){ lead = '数字は見せた。でも、あと一手が足りなかった。'; }
+  else if(F.calc>=2){ lead = '数字に触れたところで、止まってしまった。'; }
+  else { lead = '見守るうちに、時間だけが過ぎた。'; }
+  es.innerHTML = '<div class="endmark bad">BAD END ― 止められなかった</div>'
+    + '<h1>3週間後</h1>'
+    + '<p>' + lead + '</p>'
+    + '<p>大地は「種まき」の言葉に押し戻され、気づけばカードで仕入れを回すようになっていた。在庫は増え、セミナーの帰りは遅くなり、連絡は少しずつ減っていった。止めるきっかけは、確かにあった。でも体験版の範囲では、そこまで届かない。</p>'
+    + '<div class="debrief"><p><b>何が足りなかったか。</b>実際の相談事例でも、入口で数字に触れただけでは、本人の決心は動きにくい。転機になるのは、本人が「自分の言葉で矛盾に気づく」場面――部屋に積み上がった在庫の山、そして「1ケースだけ買って、倍にして返す」という本人の頼み。そこにどう返すかで、結末は変わる。</p>'
+    + '<p><b>製品版では、この続きから遊べます。</b>大地の全編（3つの結末）に加えて、先輩・健吾（投資・モノなしマルチ型）と後輩・涼介（暗号資産型）の全3パターンを収録。実際に効くアプローチは、製品版の中で見つけてください。</p>'
+    + '<p class="small">根拠: 国民生活センター報道発表「モノなしマルチ商法」注意喚起（令和元年7月25日）／体験談記事。登場する会社・商品は架空のものです。</p>'
+    + '<p class="small">製品版（全3パターン・800円）は note で販売しています。</p></div>'
+    + '<button class="btn" onclick="location.reload()">もう一度やる</button>'
+    + '<button class="btn ghost" onclick="location.reload()">タイトルに戻る</button>';
   es.classList.add('on');
 }
 function startPattern(p){
