@@ -5,82 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>なみよみゲーム ― チャット型ゲーム集</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
-  font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",-apple-system,sans-serif;
-  background:#101014; color:#f0f0f2;
-  display:flex; justify-content:center;
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",-apple-system,sans-serif;
+background:#101014;color:#f0f0f2;
+display:flex;justify-content:center;
 }
-.wrap { width:min(430px,100vw); padding:44px 24px 48px; }
-.kicker { font-size:11.5px; color:#9a9aa2; letter-spacing:.16em; margin-bottom:12px; }
-h1 { font-size:27px; line-height:1.45; font-weight:800; margin-bottom:12px; }
-.lead { font-size:14px; line-height:1.85; color:#c9c9cf; margin-bottom:26px; }
-h2 { font-size:15px; font-weight:800; margin:26px 0 12px; color:#e8e8ea; }
-a.card {
-  display:block; background:#1b1b20; border:1px solid #2e2e35; border-radius:16px;
-  padding:16px 17px; margin-bottom:11px; text-decoration:none; color:#f0f0f2;
+.wrap{width:min(430px,100vw);padding:44px 24px 48px;}
+.kicker{font-size:11.5px;color:#9a9aa2;letter-spacing:.16em;margin-bottom:12px;}
+h1{font-size:27px;line-height:1.45;font-weight:800;margin-bottom:12px;}
+.lead{font-size:14px;line-height:1.85;color:#c9c9cf;margin-bottom:26px;}
+h2{font-size:15px;font-weight:800;margin:26px 0 12px;color:#e8e8ea;}
+a.card{
+display:block;background:#1b1b20;border:1px solid #2e2e35;border-radius:16px;
+padding:16px 17px;margin-bottom:11px;text-decoration:none;color:#f0f0f2;
 }
-a.card .t { font-size:16.5px; font-weight:800; margin-bottom:4px; }
-a.card .d { font-size:12.5px; line-height:1.65; color:#b9b9c0; }
-a.card .free { display:inline-block; font-size:11px; color:#06c755; border:1px solid #06c755; border-radius:999px; padding:2px 10px; margin-bottom:8px; }
-.small { font-size:12px; color:#8a8a92; line-height:1.65; margin-top:22px; }
+a.card .t{font-size:16.5px;font-weight:800;margin-bottom:4px;}
+a.card .d{font-size:12.5px;line-height:1.65;color:#b9b9c0;}
+a.card .free{display:inline-block;font-size:11px;color:#06c755;border:1px solid #06c755;border-radius:999px;padding:2px 10px;margin-bottom:8px;}
+.small{font-size:12px;color:#8a8a92;line-height:1.65;margin-top:22px;}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="kicker">なみよみゲーム</div>
-  <h1>チャット型ゲーム集</h1>
-  <p class="lead">メッセージ画面のまま、選択肢を選んで進むゲームです。どれもブラウザで開くだけで遊べます。まずは無料体験からどうぞ。</p>
-
-  <h2>新作</h2>
-  <a class="card" href="menhera.html">
-    <span class="free">無料体験</span>
-    <div class="t">メンヘラ彼女と別れられたら勝ちゲーム（体験版）</div>
-    <div class="d">別れたくない彼女が、作戦を変えて引き止めにくる3日間。体験版は「みゆ編 Day 1」。返事の仕方と速さで、彼女の執着度が動きます。</div>
-  </a>
-
-  <h2>詐欺・防犯</h2>
-  <a class="card" href="jp.html">
-    <span class="free">無料デモ</span>
-    <div class="t">詐欺回避ゲーム（日本語版）</div>
-    <div class="d">怪しい連絡にどう返すか。選んだ返信で結末が変わり、各ケースの終わりに「怪しかった点」の解説がつきます。</div>
-  </a>
-  <a class="card" href="en.html">
-    <span class="free">Free demo</span>
-    <div class="t">Spot the Scam (English)</div>
-    <div class="d">A chat game about spotting scams — played entirely in a message window.</div>
-  </a>
-
-  <h2>看護・医療</h2>
-  <a class="card" href="triage.html">
-    <span class="free">無料デモ</span>
-    <div class="t">災害トリアージ訓練ゲーム</div>
-    <div class="d">START法で傷病者をトリアージする訓練ゲーム。実物のタッグ型UIで判定します。</div>
-  </a>
-  <a class="card" href="assessment.html">
-    <span class="free">無料デモ</span>
-    <div class="t">アセスメントゲーム</div>
-    <div class="d">救急シナリオで病態を当てる選択式ゲーム。選んだ対応で患者の状態が変わります。</div>
-  </a>
-  <a class="card" href="incident.html">
-    <span class="free">無料デモ</span>
-    <div class="t">インシデント回避ゲーム</div>
-    <div class="d">夜勤のチャットで届く報告や相談にどう返すか。インシデントを未然に防ぐ練習です。</div>
-  </a>
-
-  <h2>ホラー・サバイバル</h2>
-  <a class="card" href="horror.html">
-    <span class="free">無料デモ</span>
-    <div class="t">Room 6（ジャパニーズホラー）</div>
-    <div class="d">メッセージアプリ風に進む和風ホラー。相手から送られてくる写真に、少しずつ何かが増えていきます。</div>
-  </a>
-  <a class="card" href="disaster.html">
-    <span class="free">無料デモ</span>
-    <div class="t">災害サバイバルゲーム</div>
-    <div class="d">災害の場面でどう動くか。公的資料に基づくパターンで選択を練習します。</div>
-  </a>
-
-  <p class="small">※ 登場人物・写真はすべて架空のものです。製品版は note「なみよみゲーム」シリーズなどで販売しています。</p>
+<div class="kicker">なみよみゲーム</div>
+<h1>チャット型ゲーム集</h1>
+<p class="lead">メッセージ画面のまま、選択肢を選んで進むゲームです。どれもブラウザで開くだけで遊べます。まずは無料体験からどうぞ。</p>
+<h2>新作</h2>
+<a class="card" href="menhera.html">
+<span class="free">無料体験</span>
+<div class="t">メンヘラ彼女と別れられたら勝ちゲーム（体験版）</div>
+<div class="d">別れたくない彼女が、作戦を変えて引き止めにくる3日間。体験版は「みゆ編 Day 1」。返事の仕方と速さで、彼女の執着度が動きます。</div>
+</a>
+<h2>詐欺・防犯</h2>
+<a class="card" href="jp.html">
+<span class="free">無料デモ</span>
+<div class="t">詐欺回避ゲーム（日本語版）</div>
+<div class="d">怪しい連絡にどう返すか。選んだ返信で結末が変わり、各ケースの終わりに「怪しかった点」の解説がつきます。</div>
+</a>
+<a class="card" href="en.html">
+<span class="free">Free demo</span>
+<div class="t">Spot the Scam (English)</div>
+<div class="d">A chat game about spotting scams — played entirely in a message window.</div>
+</a>
+<a class="card" href="mlm.html">
+<span class="free">無料体験</span>
+<div class="t">ねずみ講ゲーム（体験版）</div>
+<div class="d">ねずみ講の勧誘チャットにどう返すか。選択肢を選んで進むと、勧誘の手口と断り方が見えてきます。</div>
+</a>
+<a class="card" href="special.html">
+<span class="free">無料体験</span>
+<div class="t">特殊詐欺体験アプリ（体験版）</div>
+<div class="d">特殊詐欺の手口をチャットで体験しながら学ぶゲーム。怪しい連絡への対応を練習できます。</div>
+</a>
+<h2>看護・医療</h2>
+<a class="card" href="triage.html">
+<span class="free">無料デモ</span>
+<div class="t">災害トリアージ訓練ゲーム</div>
+<div class="d">START法で傷病者をトリアージする訓練ゲーム。実物のタッグ型UIで判定します。</div>
+</a>
+<a class="card" href="assessment.html">
+<span class="free">無料デモ</span>
+<div class="t">アセスメントゲーム</div>
+<div class="d">救急シナリオで病態を当てる選択式ゲーム。選んだ対応で患者の状態が変わります。</div>
+</a>
+<a class="card" href="incident.html">
+<span class="free">無料デモ</span>
+<div class="t">インシデントレポート演習ゲーム</div>
+<div class="d">事例の記述から、問題点と改善策を選び出す演習ゲームです。</div>
+</a>
+<h2>ホラー・サバイバル</h2>
+<a class="card" href="horror.html">
+<span class="free">無料デモ</span>
+<div class="t">深夜のメッセージ 〜ホラー体験〜</div>
+<div class="d">知らない相手からのメッセージが、少しずつおかしくなっていく体験型ホラーです。</div>
+</a>
+<a class="card" href="disaster.html">
+<span class="free">無料デモ</span>
+<div class="t">被災地サバイバルゲーム</div>
+<div class="d">被災直後の限られた手持ちで、判断を重ねて生き延びる選択式ゲームです。</div>
+</a>
+<p class="small">製品版はnoteで販売予定です。まずは無料体験・無料デモで遊んでみてください。</p>
 </div>
 </body>
 </html>
