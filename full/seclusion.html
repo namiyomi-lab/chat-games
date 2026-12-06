@@ -153,22 +153,35 @@ const BGM = { ctx:null, gains:[], started:false, level:0, muted:false,
   levels: [ [0.85,0.0,0.0], [0.30,0.80,0.0], [0.0,0.30,0.95] ],
   init() {
     if (this.started) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
       const keys = ["calm","unease","tense"];
-      const startAt = this.ctx.currentTime + 0.1;
+      const decode = (k) => new Promise((resolve) => {
+        try {
+          const b64 = String(AUD[k]).split(',')[1];
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+          this.ctx.decodeAudioData(bytes.buffer, (buf) => resolve(buf), () => resolve(null));
+        } catch(e) { resolve(null); }
+      });
       keys.forEach((k, i) => {
         const g = this.ctx.createGain();
         g.gain.value = this.levels[0][i];
         g.connect(this.ctx.destination);
         this.gains.push(g);
-        fetch(AUD[k]).then(r => r.arrayBuffer()).then(buf => this.ctx.decodeAudioData(buf)).then(decoded => {
-          const src = this.ctx.createBufferSource();
-          src.buffer = decoded; src.loop = true;
-          src.connect(g); src.start(startAt);
-        }).catch(()=>{});
       });
+      Promise.all(keys.map(decode)).then((decoded) => {
+        const startAt = this.ctx.currentTime + 0.1;
+        decoded.forEach((buf, i) => {
+          if (!buf) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf; src.loop = true;
+          src.connect(this.gains[i]); src.start(startAt);
+        });
+      }).catch(()=>{});
       this.started = true;
     } catch(e) {}
   },
