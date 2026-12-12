@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>澪で学習するエコーの当て方 無料体験版</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#0d1117;color:#eef2f7}
+header{padding:20px 18px 8px}h1{font-size:26px;margin:0 0 6px;line-height:1.35}.sub{color:#9fb0c3;font-size:14px;line-height:1.6}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 18px;position:sticky;top:0;background:#0d1117;z-index:5}
+.cats button{flex:0 0 auto;border:1px solid #2a3648;background:#151d29;color:#dbe6f2;border-radius:999px;padding:9px 16px;font-size:15px}
+.cats button.on{background:#f5c518;color:#111;border-color:#f5c518;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 18px 30px}
+.card{background:#151d29;border:1px solid #232f42;border-radius:16px;overflow:hidden;text-align:left;color:inherit;padding:0}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}
+.card .t{padding:10px 12px;font-size:16px;font-weight:700;line-height:1.4}.card .c{padding:0 12px 12px;color:#9fb0c3;font-size:13px}
+#detail{display:none;padding:0 18px 40px}.back{background:none;border:1px solid #2a3648;color:#dbe6f2;border-radius:999px;padding:8px 16px;font-size:15px;margin:8px 0 14px}
+.photo{position:relative;border-radius:18px;overflow:hidden;background:#000}.photo img{width:100%;display:block}
+.hint{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.65);padding:6px 12px;border-radius:999px;font-size:13px}
+.tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1;border:1px solid #2a3648;background:#151d29;color:#dbe6f2;border-radius:12px;padding:12px 4px;font-size:15px}
+.tabs button.on{background:#f5c518;color:#111;font-weight:700;border-color:#f5c518}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px}.info div{background:#151d29;border:1px solid #232f42;border-radius:14px;padding:12px}
+.info b{display:block;color:#7cc4ff;font-size:13px;margin-bottom:5px}.info span{font-size:16px;line-height:1.5}
+.note{color:#9fb0c3;font-size:13px;line-height:1.7;margin:18px 18px 34px}
+#zoom{display:none;position:fixed;inset:0;background:#000;z-index:50;overflow:hidden;touch-action:none}
+#zoom img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center}
+#zclose{position:absolute;right:16px;top:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px}
+#zhint{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#cfd9e6;font-size:13px}
+.quizbtn{display:block;margin:4px 18px 10px;width:calc(100% - 36px);padding:15px;border:0;border-radius:14px;background:#f5c518;color:#111;font-size:17px;font-weight:700}
+</style></head><body>
+<header><h1>澪で学習するエコーの当て方 無料体験版</h1><div class="sub">心臓12の当て方×3枚。有料版は全80の当て方、noteで500円。写真はタップした場所が拡大します。</div></header>
+<button class="quizbtn" onclick="quiz()">クイズ：この当て方は？</button>
+<nav class="cats" id="cats"></nav>
+<main class="grid" id="grid"></main>
+<section id="detail"></section>
+<p class="note">実際の見え方は患者状態・装置・走査条件で変わります。数値や当て方は標準的な走査法の目安です。実際の検査は施設のプロトコルと患者状態に合わせてください。エコー画像の一部はWikimedia Commonsの実画像（CC0／CC BY／CC BY-SA、出典は各画像内と出典一覧に表示）、一部は解剖の位置関係を標準走査法で裏取った模式図です。</p>
+<div id="zoom"><button id="zclose">×</button><img id="zimg"><div id="zhint">ピンチで拡大・ドラッグで移動・ダブルタップで寄る／戻す</div></div>
+<script>
+const DATA=[{"id": 1, "name": "傍胸骨長軸", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の右肩方向", "purpose": "左室・左房・大動脈弁・僧帽弁の評価", "structs": ["左室", "左房", "大動脈弁", "僧帽弁", "右室"], "done": true}, {"id": 2, "name": "傍胸骨短軸（大血管レベル）", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左肩方向", "purpose": "大動脈弁・肺動脈・三尖弁の評価", "structs": ["大動脈弁", "肺動脈", "三尖弁", "右房"], "done": true}, {"id": 3, "name": "傍胸骨短軸（僧帽弁レベル）", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左肩方向", "purpose": "僧帽弁の開閉・左室流入の評価", "structs": ["僧帽弁", "左室", "右室"], "done": true}, {"id": 4, "name": "傍胸骨短軸（乳頭筋レベル）", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左肩方向", "purpose": "左室壁運動・乳頭筋の評価", "structs": ["左室", "乳頭筋", "右室"], "done": true}, {"id": 5, "name": "心尖部四腔", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左側方向", "purpose": "四腔の大きさ・壁運動の評価", "structs": ["左室", "右室", "左房", "右房"], "done": true}, {"id": 6, "name": "心尖部二腔", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "頭側へ回転", "purpose": "左室前壁・下壁の評価", "structs": ["左室", "左房"], "done": true}, {"id": 7, "name": "心尖部三腔", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "さらに頭側へ回転", "purpose": "左室流出路・大動脈弁の評価", "structs": ["左室", "左房", "大動脈弁"], "done": true}, {"id": 8, "name": "心窩部四腔", "cat": "心臓", "pos": "仰臥位・膝を立てる", "probe": "セクタ", "marker": "患者の左側方向", "purpose": "心嚢液・右室の評価", "structs": ["右室", "左室", "右房", "左房"], "done": true}, {"id": 9, "name": "心窩部下大静脈", "cat": "心臓", "pos": "仰臥位", "probe": "セクタ／コンベックス", "marker": "頭側", "purpose": "下大静脈径・呼吸性変動の評価", "structs": ["下大静脈", "右房", "肝静脈"], "done": true}, {"id": 10, "name": "胸骨上窩", "cat": "心臓", "pos": "仰臥位・首を伸ばす", "probe": "セクタ", "marker": "患者の左側方向", "purpose": "大動脈弓の評価", "structs": ["大動脈弓", "腕頭動脈", "左総頸動脈"], "done": true}, {"id": 11, "name": "右室流入路", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左肩方向", "purpose": "三尖弁・右室流入の評価", "structs": ["右室", "三尖弁", "右房"], "done": true}, {"id": 12, "name": "肺動脈長軸", "cat": "心臓", "pos": "左側臥位", "probe": "セクタ", "marker": "患者の左肩方向", "purpose": "肺動脈弁・主肺動脈の評価", "structs": ["主肺動脈", "肺動脈弁", "右室流出路"], "done": true}]; const IMG='full/echo_img/';
+let cat='すべて', cur=null, kind='a';
+const cats=['すべて',...new Set(DATA.map(d=>d.cat))];
+const catsEl=document.getElementById('cats'), grid=document.getElementById('grid'), detail=document.getElementById('detail');
+function renderCats(){catsEl.innerHTML=cats.map(c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join('')}
+function setCat(c){cat=c;renderCats();renderGrid()}
+function pad(n){return String(n).padStart(2,'0')}
+function renderGrid(){detail.style.display='none';grid.style.display='grid';
+ grid.innerHTML=DATA.filter(d=>cat==='すべて'||d.cat===cat).map(d=>`<button class="card" onclick="openD(${d.id})"><img loading="lazy" decoding="async" src="${IMG}t_e${pad(d.id)}_a.jpg" alt=""><div class="t">${d.name}</div><div class="c">${d.cat}｜${d.probe}</div></button>`).join('')}
+function openD(id,k){cur=DATA.find(d=>d.id===id);kind=k||'a';grid.style.display='none';detail.style.display='block';window.scrollTo(0,0);
+ const labels={a:'当て方',b:'部位の拡大',c:'エコー画像'};
+ detail.innerHTML=`<button class="back" onclick="renderGrid()">← 一覧へ</button><h1 style="font-size:24px">${cur.name}</h1>
+ <div class="photo"><img decoding="async" src="${IMG}e${pad(cur.id)}_${kind}.jpg" onclick="openZoom(event,this)"><div class="hint">タップで拡大</div></div>
+ <div class="tabs">${Object.keys(labels).map(x=>`<button class="${x===kind?'on':''}" onclick="openD(${cur.id},'${x}')">${labels[x]}</button>`).join('')}</div>
+ <div class="info"><div><b>体位</b><span>${cur.pos}</span></div><div><b>プローブ</b><span>${cur.probe}</span></div>
+ <div><b>マーカー向き</b><span>${cur.marker}</span></div><div><b>描出目的</b><span>${cur.purpose}</span></div></div>
+ <p class="sub" style="margin-top:14px">見える構造：${cur.structs.join('、')}</p>`}
+function quiz(){const pool=DATA.filter(d=>d.done);const d=pool[Math.floor(Math.random()*pool.length)];
+ const opts=[d,...pool.filter(x=>x.id!==d.id).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+ grid.style.display='none';detail.style.display='block';
+ detail.innerHTML=`<button class="back" onclick="renderGrid()">← 一覧へ</button><h1 style="font-size:22px">この当て方は？</h1>
+ <div class="photo"><img src="${IMG}e${pad(d.id)}_a.jpg" onclick="openZoom(event,this)"><div class="hint">タップで拡大</div></div>
+ <div style="display:grid;gap:10px;margin-top:16px">${opts.map(o=>`<button class="back" style="margin:0;text-align:left" onclick="this.style.background='${o.id===d.id?'#1d5c2e':'#6e2430'}';this.textContent+='${o.id===d.id?' ○':' ×'}'">${o.name}</button>`).join('')}</div>
+ <button class="quizbtn" style="margin:18px 0 0;width:100%" onclick="quiz()">次の問題</button>`}
+/* zoom: tap point to center */
+const zoom=document.getElementById('zoom'),zimg=document.getElementById('zimg');
+let scale=1,tx=0,ty=0,baseW=0;
+function apply(){zimg.style.transform=`translate(-50%,-50%) translate(${tx}px,${ty}px) scale(${scale})`}
+function openZoom(e,img){const r=img.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+ zimg.src=img.src;zoom.style.display='block';
+ zimg.onload=()=>{baseW=Math.min(innerWidth,innerHeight*zimg.naturalWidth/zimg.naturalHeight);zimg.style.width=baseW+'px';
+  scale=2.5;tx=(0.5-fx)*baseW*scale;ty=(0.5-fy)*(baseW*zimg.naturalHeight/zimg.naturalWidth)*scale;apply()}}
+document.getElementById('zclose').onclick=()=>zoom.style.display='none';
+let pts=new Map(),lastDist=0,lastTap=0;
+zoom.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+zoom.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
+ if(pts.size===1){tx+=e.clientX-p.x;ty+=e.clientY-p.y;apply()}
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pts.size===2){const a=[...pts.values()];const dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+  if(lastDist) {scale=Math.max(1,Math.min(6,scale*dist/lastDist));apply()} lastDist=dist}});
+const up=e=>{pts.delete(e.pointerId);lastDist=0;
+ const now=Date.now();if(now-lastTap<300){scale=scale>1.2?1:2.5;if(scale===1){tx=ty=0}apply()}lastTap=now};
+zoom.addEventListener('pointerup',up);zoom.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.key==='Escape')zoom.style.display='none'});
+renderCats();renderGrid();
+</script></body></html>
