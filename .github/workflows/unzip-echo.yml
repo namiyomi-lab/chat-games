@@ -1,0 +1,23 @@
+name: Unzip echo images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract images
+        run: |
+          mkdir -p full/echo_img
+          for z in echo_img_*.zip; do unzip -o "$z" -d full/echo_img; done
+          rm echo_img_*.zip
+          ls full/echo_img | wc -l
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add echo images"
+          git push
