@@ -1,0 +1,23 @@
+name: Unzip radtech images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract images
+        run: |
+          mkdir -p full/radtech_img
+          for z in radtech_img_1.zip radtech_img_2.zip radtech_img_3.zip radtech_img_4.zip; do unzip -o "$z" -d full/radtech_img; done
+          rm radtech_img_1.zip radtech_img_2.zip radtech_img_3.zip radtech_img_4.zip
+          ls full/radtech_img | wc -l
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add radtech high-res images p12-p93"
+          git push
