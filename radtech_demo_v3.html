@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>澪で学習する放射線撮影ポジショニング 無料体験版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Hiragino Sans',sans-serif;background:#101418;color:#f2f4f6}
+header{padding:20px 20px 8px;max-width:760px;margin:auto}h1{font-size:28px;line-height:1.35;margin:0}.sub{color:#aeb8c2;margin-top:8px;font-size:15px}
+.hero{width:100%;max-height:62vh;object-fit:cover;object-position:top;border-radius:18px;margin-top:14px;display:block}
+nav{display:flex;gap:8px;overflow:auto;padding:14px 20px;position:sticky;top:0;background:#101418ee;z-index:5}
+button{border:1px solid #39434e;background:#1a2129;color:#fff;border-radius:999px;padding:10px 16px;font-size:16px;white-space:nowrap}
+button.on{background:#f5c518;color:#111;border-color:#f5c518;font-weight:700}
+main{padding:6px 20px 40px;max-width:760px;margin:auto}
+.card{background:#1a2129;border:1px solid #2c353f;border-radius:18px;padding:16px;margin:14px 0}
+.card h2{font-size:22px;margin:4px 0 10px}.tag{color:#f5c518;font-size:13px;font-weight:700;letter-spacing:.08em}
+.photo{position:relative;border-radius:14px;overflow:hidden;background:#000;touch-action:pan-y}.photo img{width:100%;display:block}
+.field{position:absolute;border:3px solid #ffe600;background:rgba(255,230,0,.28);box-shadow:0 0 0 1px #0008}
+.center{position:absolute;width:22px;height:22px;border:3px solid #00d5ff;border-radius:50%;transform:translate(-50%,-50%)}
+.center:after{content:'';position:absolute;left:50%;top:100%;border:7px solid transparent;border-top:12px solid #00d5ff;transform:translateX(-50%)}
+.label{position:absolute;background:#000c;color:#ffe600;font-weight:700;padding:5px 9px;border-radius:8px;font-size:14px;left:8%;top:8%}
+.dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.dirs button{padding:12px 4px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.box{background:#12181f;border-radius:12px;padding:12px}.box b{display:block;color:#8fd8ff;font-size:13px;margin-bottom:5px}.box span{font-size:17px;line-height:1.45}
+.list button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border-radius:16px;margin:10px 0;padding:10px}
+.list img.thumb{width:96px;height:128px;object-fit:cover;object-position:top;border-radius:12px;flex:none;background:#000}
+.list .noimg{width:96px;height:128px;border-radius:12px;flex:none;background:linear-gradient(#26313d,#151b22);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px;color:#f5c518}
+.list .noimg small{font-size:11px;color:#aeb8c2;margin-top:6px}
+.list small{display:block;color:#aeb8c2;margin-top:4px;font-size:14px;white-space:normal}
+.list .ttl{font-size:18px;font-weight:700;white-space:normal}
+.choice{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;border-radius:14px;font-size:18px}
+.ok{border-color:#35d07f!important;background:#123524!important}.ng{border-color:#ff5a5a!important;background:#3a1717!important}
+#quizBtn{width:100%;background:#f5c518;color:#111;font-weight:800;padding:16px;font-size:18px}
+.diagram{height:420px;background:linear-gradient(#202832,#151b22);position:relative;border-radius:14px;overflow:hidden}
+.bone{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) rotate(-18deg);font-size:190px;opacity:.92}
+.note{color:#aeb8c2;font-size:14px;line-height:1.6}
+
+.photo{cursor:zoom-in}
+.zoomHint{position:absolute;right:10px;bottom:10px;background:#000b;color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
+#zoomOverlay{position:fixed;inset:0;background:#000;z-index:100;display:none;align-items:center;justify-content:center;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#zoomOverlay.open{display:flex}
+#zoomStage{position:absolute;left:0;top:0;flex:none;transform-origin:0 0;will-change:transform}
+#zoomStage img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#zoomClose{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;z-index:102;width:48px;height:48px;border-radius:50%;border:1px solid #fff6;background:#000a;color:#fff;font-size:26px;line-height:1;padding:0}
+#zoomCap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:102;text-align:center;color:#fffd;font-size:13px;pointer-events:none;text-shadow:0 1px 4px #000}
+</style></head><body>
+<header><div class="tag">教育目的</div><h1>澪で学習する放射線撮影ポジショニング</h1><p class="sub">無料体験版：12撮影法×4方向。有料版は94撮影法×4方向・写真376枚、noteで500円。</p>
+<img class="hero" decoding="async" src="full/radtech_img/p41_side.jpg" alt="澪">
+</header>
+<nav id="nav"></nav><main>
+<button id="quizBtn" onclick="startQuiz()">クイズをはじめる</button>
+<section id="quiz"></section><section id="detail"></section><section id="list" class="list"></section>
+<p class="note">数値は標準的な撮影法の目安。実際の撮影は施設のプロトコルと患者状態に合わせる。</p>
+</main>
+<script>
+const DATA=[["頭部", "頭部正面 PA/AP", "眼窩下縁-外耳孔線を検出器に垂直", "眉間", "垂直", "頭蓋全体"], ["頭部", "頭部側面", "正中矢状面を検出器に平行", "外耳孔前方2cm・上方2cm", "垂直", "トルコ鞍・頭蓋側面"], ["頭部", "後頭部 Towne法", "仰臥位・顎を引く", "前額部", "尾側30°", "後頭骨・大後頭孔"], ["頭部", "副鼻腔 Waters法", "顎を検出器につけ鼻先を離す", "鼻根部", "眼窩下縁-外耳孔線37°", "上顎洞"], ["頭部", "副鼻腔 Caldwell法", "額と鼻先を検出器に", "鼻根部", "尾側15〜20°", "前頭洞・篩骨洞"], ["頭部", "眼窩 Rhese法", "患側の頬・鼻・顎を検出器に", "患側眼窩", "斜位53°", "視神経管"], ["頭部", "側頭骨 Schuller法", "患側を下に側臥位", "外耳孔", "尾側25°", "乳突蜂巣"], ["頭部", "側頭骨 Stenvers法", "腹臥位・顔を健側へ45°", "患側眼窩外側", "頭側12°", "錐体・内耳道"], ["頭部", "乳様突起 Law法", "患側下・顔を健側へ15°", "外耳孔", "尾側15°", "乳様突起"], ["頭部", "顎関節側面", "開口・閉口2枚", "顎関節", "尾側25°", "顎関節運動"], ["頭部", "鼻骨側面", "顔を側面に", "鼻根部", "垂直", "鼻骨骨折"], ["頭部", "頬骨弓軸位", "頭を後屈", "顎下", "尾側へ大きく傾斜", "頬骨弓"], ["脊椎", "頸椎正面", "顎を少し上げる", "甲状軟骨", "頭側15〜20°", "頸椎椎体・椎間板"], ["脊椎", "頸椎側面", "肩を下げる・呼気", "C4", "垂直", "頸椎配列"], ["脊椎", "頸椎斜位", "体を45°回旋・左右", "C4", "垂直", "椎間孔"], ["脊椎", "頸椎前屈・後屈", "側面動態", "C4", "垂直", "不安定性"], ["脊椎", "開口位 環軸関節", "口を大きく開ける", "口腔中央", "垂直", "歯突起・環軸関節"], ["脊椎", "胸椎正面", "仰臥位", "胸骨中央", "垂直", "胸椎椎体"], ["脊椎", "胸椎側面", "側臥位・腕を前方へ", "肩甲骨下角", "垂直", "胸椎側面"], ["脊椎", "腰椎正面", "仰臥位・膝屈曲", "臍 L3", "垂直", "腰椎椎体"], ["脊椎", "腰椎側面", "側臥位・膝屈曲", "腸骨稜", "垂直", "腰椎配列・椎間板"], ["脊椎", "腰椎斜位", "体幹45°回旋", "臍やや外側 L3", "垂直", "関節突起・スコッチテリア"], ["脊椎", "腰椎前屈・後屈", "側面動態", "腸骨稜", "垂直", "すべり症"], ["脊椎", "仙骨正面", "仰臥位", "恥骨結合上方", "頭側15°", "仙骨"], ["脊椎", "尾骨正面", "仰臥位", "恥骨結合", "尾側15°", "尾骨"], ["脊椎", "仙腸関節斜位", "体を25〜30°回旋", "上前腸骨棘内側", "垂直", "仙腸関節"], ["脊椎", "全脊椎立位", "立位正面・側面", "脊柱中央", "垂直", "側弯評価"], ["胸部・腹部", "胸部正面 PA立位", "深吸気・肩を前に巻く", "肩甲骨下角", "垂直", "肺・心臓"], ["胸部・腹部", "胸部側面", "腕を頭上・深吸気", "腋窩中央", "垂直", "肺・心臓側面"], ["胸部・腹部", "胸部ポータブル AP", "仰臥位・半座位", "胸骨中央", "垂直〜尾側軽度", "重症患者胸部"], ["胸部・腹部", "胸部呼気", "最大呼気", "肩甲骨下角", "垂直", "気胸"], ["胸部・腹部", "胸部斜位", "体を45°回旋", "胸骨中央", "垂直", "心臓・大血管"], ["胸部・腹部", "肋骨正面・斜位", "患側を検出器に近づけ45°", "患部中央", "垂直", "肋骨骨折"], ["胸部・腹部", "胸骨斜位", "体を15〜20°回旋", "胸骨中央", "垂直", "胸骨"], ["胸部・腹部", "鎖骨正面・軸位", "仰臥位", "鎖骨中央", "頭側15〜30°", "鎖骨"], ["胸部・腹部", "腹部立位", "立位・呼気", "臍", "垂直", "横隔膜下遊離ガス"], ["胸部・腹部", "腹部仰臥位", "仰臥位・呼気", "臍", "垂直", "腸管ガス・結石"], ["胸部・腹部", "腹部側臥位", "左側臥位5〜10分後", "臍", "水平入射", "遊離ガス"], ["胸部・腹部", "骨盤正面", "仰臥位・下肢内旋15°", "恥骨結合と上前腸骨棘の中間", "垂直", "骨盤輪・股関節"], ["胸部・腹部", "骨盤入口位", "仰臥位", "骨盤中央", "尾側40°", "骨盤輪前後"], ["胸部・腹部", "骨盤出口位", "仰臥位", "恥骨結合", "頭側40°", "恥骨・坐骨"], ["胸部・腹部", "骨盤斜位 Judet法", "骨盤45°回旋", "患側股関節", "垂直", "寛骨臼・腸骨翼／閉鎖孔"], ["胸部・腹部", "腸骨軸位", "患側骨盤を持ち上げ回旋", "上前腸骨棘より尾側2cm", "垂直", "腸骨翼"], ["胸部・腹部", "腸骨正面", "患側を検出器から離す斜位", "腸骨中央", "垂直", "腸骨翼を広く描出"], ["上肢", "肩関節正面", "内旋・外旋・中間位", "烏口突起", "垂直", "肩関節"], ["上肢", "肩関節軸位", "腕90°外転", "腋窩", "腋窩から入射", "上腕骨頭・関節窩"], ["上肢", "肩関節Y撮影", "体を45〜60°回旋", "肩甲骨中央", "垂直", "脱臼方向"], ["上肢", "肩鎖関節負荷", "立位・重りを持つ", "肩鎖関節", "垂直", "肩鎖関節離開"], ["上肢", "上腕骨正面・側面", "肩と肘を含める", "上腕中央", "垂直", "上腕骨"], ["上肢", "肘関節正面", "肘伸展・手掌上", "肘関節中央", "垂直", "肘関節"], ["上肢", "肘関節側面", "肘90°屈曲・親指上", "肘関節中央", "垂直", "肘関節側面"], ["上肢", "肘関節斜位", "内旋・外旋45°", "肘関節中央", "垂直", "橈骨頭・鉤状突起"], ["上肢", "橈骨頭 Greenspan法", "肘90°屈曲", "橈骨頭", "頭側45°", "橈骨頭"], ["上肢", "前腕正面・側面", "手関節と肘を含める", "前腕中央", "垂直", "橈骨・尺骨"], ["上肢", "手関節正面", "手掌を下", "手根骨中央", "垂直", "手関節"], ["上肢", "手関節側面", "親指を上", "手関節中央", "垂直", "手関節側面"], ["上肢", "手関節斜位", "45°回旋", "手根骨中央", "垂直", "手根骨"], ["上肢", "舟状骨撮影", "手関節尺屈", "舟状骨", "頭側20°", "舟状骨骨折"], ["上肢", "手根管撮影", "手関節背屈", "手掌中央", "手掌側から入射", "手根管"], ["上肢", "手正面", "手掌を下・指を軽く開く", "第3中手骨", "垂直", "手骨"], ["上肢", "手斜位", "45°回旋・指を階段状に", "第3中手骨", "垂直", "中手骨・指骨"], ["上肢", "指正面・側面・斜位", "患指を中心に", "患指関節", "垂直", "指骨"], ["上肢", "母指正面・側面", "母指を検出器に平行", "母指関節", "垂直", "母指"], ["下肢", "股関節正面", "下肢内旋15°", "大腿骨頭", "垂直", "股関節・大腿骨頸部"], ["下肢", "股関節側面 Lauenstein法", "股・膝屈曲し大腿外転", "大腿骨頭", "垂直", "大腿骨頭・頸部"], ["下肢", "股関節軸位クロステーブル", "健側脚を上げ水平入射", "大腿骨頸部", "水平", "骨折時・動かさない"], ["下肢", "大腿骨正面・側面", "股と膝を含める", "大腿中央", "垂直", "大腿骨"], ["下肢", "膝関節正面", "仰臥位", "膝蓋骨下縁", "頭側5°", "膝関節"], ["下肢", "膝関節側面", "膝20〜30°屈曲", "膝関節中央", "垂直", "膝関節側面"], ["下肢", "膝関節斜位", "内旋・外旋45°", "膝関節中央", "垂直", "大腿骨顆・腓骨頭"], ["下肢", "膝蓋骨軸位", "膝屈曲", "膝蓋骨", "足側から入射", "膝蓋大腿関節"], ["下肢", "顆間窩トンネル撮影", "膝を大きく屈曲", "膝関節中央", "尾側へ傾斜", "顆間窩"], ["下肢", "下腿正面・側面", "膝と足関節を含める", "下腿中央", "垂直", "脛骨・腓骨"], ["下肢", "足関節正面", "足を背屈", "内果と外果の中間", "垂直", "足関節"], ["下肢", "足関節側面", "外果を下", "内果", "垂直", "足関節側面"], ["下肢", "足関節モーティス位", "下肢内旋15〜20°", "足関節中央", "垂直", "関節窩を均一に"], ["下肢", "足正面", "足底を検出器に", "第3中足骨基部", "頭側10°", "足骨"], ["下肢", "足斜位", "内側を上げ45°回旋", "足中央", "垂直", "足根骨・中足骨"], ["下肢", "足側面", "外側を下", "楔状骨", "垂直", "足側面"], ["下肢", "踵骨軸位", "足を背屈", "踵骨", "頭側40°", "踵骨"], ["下肢", "踵骨側面", "外側を下", "踵骨中央", "垂直", "踵骨側面"], ["下肢", "足趾正面・斜位・側面", "患趾を中心に", "患趾関節", "垂直", "足趾"], ["下肢", "種子骨軸位", "母趾背屈", "母趾基部", "足底側から入射", "種子骨"], ["その他", "マンモグラフィ CC", "乳房を圧迫", "乳房中央", "垂直", "乳腺頭尾方向"], ["その他", "マンモグラフィ MLO", "検出器45°・腋窩まで", "乳房中央", "45°斜位", "乳腺内外斜位"], ["その他", "嚥下造影", "側面で造影剤通過", "頸部", "垂直", "嚥下機能"], ["その他", "上部消化管造影", "立位・背臥位・腹臥位", "胃中央", "垂直", "胃・十二指腸"], ["その他", "注腸造影", "斜位でS状結腸の重なりを外す", "骨盤中央", "垂直", "大腸"], ["その他", "尿路造影 IVU", "圧迫帯・解除後撮影", "臍", "垂直", "腎・尿管・膀胱"], ["その他", "子宮卵管造影", "仰臥位・骨盤正面", "骨盤中央", "垂直", "子宮・卵管"], ["その他", "骨密度DXA腰椎・大腿骨", "大腿骨内旋", "腰椎／大腿骨頸部", "垂直", "骨密度"], ["その他", "小児股関節 Lauenstein", "両股屈曲・外転", "骨盤中央", "垂直", "発育性股関節形成不全"], ["その他", "骨年齢 手正面", "左手正面", "第3中手骨", "垂直", "骨年齢"], ["その他", "シムス位", "左側臥位・上側の脚屈曲・下側の腕を背後へ", "骨盤中央", "垂直", "直腸・骨盤側面"]];
+const FEATURED={"手正面": {"label": "照射野：手全体", "anatomy": "手掌を下にし指を軽く開く。中心は第3中手骨頭。指骨・中手骨・手根骨を重なりなく見る。", "views": {"side": {"img": "full/radtech_img/p59_side.jpg", "thumb": "full/radtech_img/p59_side_t.jpg", "field": "left:43%;top:62%;width:24%;height:8%", "center": "left:55%;top:66%"}, "head": {"img": "full/radtech_img/p59_head.jpg", "thumb": "full/radtech_img/p59_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p59_back.jpg", "thumb": "full/radtech_img/p59_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p59_foot.jpg", "thumb": "full/radtech_img/p59_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "膝関節正面": {"label": "照射野：膝関節正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p67_side.jpg", "thumb": "full/radtech_img/p67_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p67_head.jpg", "thumb": "full/radtech_img/p67_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p67_back.jpg", "thumb": "full/radtech_img/p67_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p67_foot.jpg", "thumb": "full/radtech_img/p67_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "足関節正面": {"label": "照射野：足関節正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p73_side.jpg", "thumb": "full/radtech_img/p73_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p73_head.jpg", "thumb": "full/radtech_img/p73_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p73_back.jpg", "thumb": "full/radtech_img/p73_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p73_foot.jpg", "thumb": "full/radtech_img/p73_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "股関節正面": {"label": "照射野：股関節正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p63_side.jpg", "thumb": "full/radtech_img/p63_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p63_head.jpg", "thumb": "full/radtech_img/p63_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p63_back.jpg", "thumb": "full/radtech_img/p63_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p63_foot.jpg", "thumb": "full/radtech_img/p63_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "肩関節正面": {"label": "照射野：肩関節正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p44_side.jpg", "thumb": "full/radtech_img/p44_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p44_head.jpg", "thumb": "full/radtech_img/p44_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p44_back.jpg", "thumb": "full/radtech_img/p44_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p44_foot.jpg", "thumb": "full/radtech_img/p44_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "頸椎側面": {"label": "照射野：頸椎側面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p13_side.jpg", "thumb": "full/radtech_img/p13_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p13_head.jpg", "thumb": "full/radtech_img/p13_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p13_back.jpg", "thumb": "full/radtech_img/p13_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p13_foot.jpg", "thumb": "full/radtech_img/p13_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "胸部正面 PA立位": {"label": "照射野：胸部正面 PA立位", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p27_side.jpg", "thumb": "full/radtech_img/p27_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p27_back.jpg", "thumb": "full/radtech_img/p27_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p27_head.jpg", "thumb": "full/radtech_img/p27_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p27_foot.jpg", "thumb": "full/radtech_img/p27_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "頭部正面 PA/AP": {"label": "照射野：頭部正面 PA/AP", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p00_side.jpg", "thumb": "full/radtech_img/p00_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p00_head.jpg", "thumb": "full/radtech_img/p00_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p00_back.jpg", "thumb": "full/radtech_img/p00_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p00_foot.jpg", "thumb": "full/radtech_img/p00_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "腹部仰臥位": {"label": "照射野：腹部仰臥位", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p36_side.jpg", "thumb": "full/radtech_img/p36_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p36_head.jpg", "thumb": "full/radtech_img/p36_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p36_foot.jpg", "thumb": "full/radtech_img/p36_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p36_back.jpg", "thumb": "full/radtech_img/p36_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "腰椎正面": {"label": "照射野：腰椎正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p19_side.jpg", "thumb": "full/radtech_img/p19_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p19_back.jpg", "thumb": "full/radtech_img/p19_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p19_head.jpg", "thumb": "full/radtech_img/p19_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p19_foot.jpg", "thumb": "full/radtech_img/p19_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "骨盤正面": {"label": "照射野：骨盤正面", "anatomy": "", "views": {"side": {"img": "full/radtech_img/p38_side.jpg", "thumb": "full/radtech_img/p38_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "head": {"img": "full/radtech_img/p38_head.jpg", "thumb": "full/radtech_img/p38_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p38_back.jpg", "thumb": "full/radtech_img/p38_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p38_foot.jpg", "thumb": "full/radtech_img/p38_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}, "肘関節側面": {"label": "照射野：肘関節側面", "anatomy": "", "views": {"head": {"img": "full/radtech_img/p50_head.jpg", "thumb": "full/radtech_img/p50_head_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "side": {"img": "full/radtech_img/p50_side.jpg", "thumb": "full/radtech_img/p50_side_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "back": {"img": "full/radtech_img/p50_back.jpg", "thumb": "full/radtech_img/p50_back_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}, "foot": {"img": "full/radtech_img/p50_foot.jpg", "thumb": "full/radtech_img/p50_foot_t.jpg", "field": "left:38%;top:40%;width:28%;height:22%", "center": "left:52%;top:51%"}}}};
+const DIRS=[["head","頭もと"],["foot","足元"],["side","側面"],["back","背面"]];
+let cat="すべて",curDir="side",curIdx=0;
+const cats=["すべて","頭部","脊椎","胸部・腹部","上肢","下肢","その他"];
+function firstImg(name){let f=FEATURED[name];if(!f)return"";for(let k of["side","head","foot","back"])if(f.views[k]&&f.views[k].img)return f.views[k].img;return""}
+function firstThumb(name){let f=FEATURED[name];if(!f)return"";for(let k of["side","head","foot","back"])if(f.views[k]&&f.views[k].thumb)return f.views[k].thumb;return firstImg(name)}
+function renderNav(){nav.innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';renderNav();renderList()">${c}</button>`).join("")}
+function renderList(){list.innerHTML=DATA.filter(d=>(cat=="すべて"||d[0]==cat)&&firstImg(d[1])).map(d=>{let i=DATA.indexOf(d),im=firstThumb(d[1]);
+return `<button onclick="show(${i})"><img class="thumb" loading="lazy" decoding="async" src="${im}"><span><span class="ttl">${d[1]}</span><small>${d[0]}｜${d[2]}</small></span></button>`}).join("")}
+function setDir(k){curDir=k;show(curIdx,true)}
+function show(i,keep){curIdx=i;let d=DATA[i],f=FEATURED[d[1]];
+if(f&&!(f.views[curDir]&&f.views[curDir].img)){let k=Object.keys(f.views).find(k=>f.views[k].img);if(k)curDir=k}
+let v=f?f.views[curDir]:null;
+let visual="";
+if(f){
+ visual=(v&&v.img?`<div class="photo" id="photoBox"><img decoding="async" src="${v.img}"><div class="field" style="${v.field}"></div><div class="center" style="${v.center}"></div><div class="label">${f.label}</div><div class="zoomHint">タップで拡大</div></div>`
+ :"")
+ +`<div class="dirs">${DIRS.map(x=>`<button class="${x[0]==curDir?'on':''}" ${f.views[x[0]]?`onclick="setDir('${x[0]}')"`:'disabled style="opacity:.35"'}>${x[1]}</button>`).join("")}</div><p class="note">写真をタップすると、その場所が拡大します。左右スワイプで方向切替。</p>`;
+}
+detail.innerHTML=`<article class="card"><div class="tag">${d[0]}</div><h2>${d[1]}</h2>${visual}
+<div class="grid"><div class="box"><b>体位</b><span>${d[2]}</span></div><div class="box"><b>中心線</b><span>${d[3]}</span></div>
+<div class="box"><b>管球角度</b><span>${d[4]}</span></div><div class="box"><b>描出目的</b><span>${d[5]}</span></div></div>
+${f&&f.anatomy?`<div class="box" style="margin-top:10px"><b>解剖のポイント</b><span>${f.anatomy}</span></div>`:""}
+</article>`;
+let box=document.getElementById("photoBox");
+if(box&&f){let sx=null;box.addEventListener("touchstart",e=>sx=e.touches[0].clientX);box.addEventListener("touchend",e=>{if(sx==null)return;let dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40){box.dataset.swiped='1';let ks=DIRS.map(x=>x[0]).filter(k=>f.views[k]&&f.views[k].img);let n=ks.indexOf(curDir);n=(n+(dx<0?1:-1)+ks.length)%ks.length;setDir(ks[n])}sx=null})}
+if(!keep)detail.scrollIntoView({behavior:"smooth"})}
+let q=null,score=0,count=0;
+function startQuiz(){score=0;count=0;nextQ()}
+function nextQ(){count++;let pool=DATA.filter(d=>firstImg(d[1])||Math.random()<.7);let a=pool[Math.floor(Math.random()*pool.length)];
+let opts=[a];while(opts.length<4){let x=DATA[Math.floor(Math.random()*DATA.length)];if(!opts.includes(x))opts.push(x)}opts.sort(()=>Math.random()-.5);q=a;
+let im=firstImg(a[1]),f=FEATURED[a[1]],v=f?Object.values(f.views).find(x=>x.img):null;
+quiz.innerHTML=`<article class="card"><div class="tag">クイズ ${count}問目｜正解 ${score}</div><h2>この撮影法は？</h2>
+${im?`<div class="photo"><img src="${im}"><div class="field" style="${v.field}"></div><div class="center" style="${v.center}"></div></div>`:`<div class="box"><span>体位：${a[2]}<br>中心：${a[3]}<br>角度：${a[4]}</span></div>`}
+${opts.map(o=>`<button class="choice" onclick="answer(this,'${o[1]}')">${o[1]}</button>`).join("")}<div id="ans"></div></article>`;
+quiz.scrollIntoView({behavior:"smooth"})}
+function answer(el,name){let ok=name==q[1];if(ok)score++;el.classList.add(ok?"ok":"ng");
+ans.innerHTML=`<div class="box" style="margin-top:12px"><b>${ok?"正解":"不正解"}</b><span>${q[1]}｜${q[2]}。中心は${q[3]}、角度は${q[4]}。${q[5]}を見る。</span></div>
+<button class="choice" onclick="nextQ()">次の問題</button>`}
+
+// --- 拡大ビューア（タップした場所を中心に拡大） ---
+const zoomOverlay=document.createElement('div');zoomOverlay.id='zoomOverlay';
+zoomOverlay.innerHTML='<div id="zoomStage"></div><button id="zoomClose" aria-label="閉じる">×</button><div id="zoomCap">ピンチで拡大・ドラッグで移動・ダブルタップで寄る／戻す</div>';
+document.body.appendChild(zoomOverlay);
+const zoomStage=zoomOverlay.querySelector('#zoomStage');
+let zScale=1,zX=0,zY=0,zBaseW=0,zBaseH=0;
+function zApply(){zoomStage.style.transform=`translate(${zX}px,${zY}px) scale(${zScale})`}
+function zClamp(){
+ const vw=innerWidth,vh=innerHeight,w=zBaseW*zScale,h=zBaseH*zScale;
+ if(zScale<=1.01){zX=(vw-w)/2;zY=(vh-h)/2}
+ else{zX=Math.min(vw-80,Math.max(80-w,zX));zY=Math.min(vh-80,Math.max(80-h,zY))}
+}
+function zSet(scale,cx,cy){ // cx,cy = 画面上で固定したい点。その点の下にある写真の位置を保つ
+ const px=(cx-zX)/zScale,py=(cy-zY)/zScale;
+ zScale=Math.min(6,Math.max(1,scale));
+ zX=cx-px*zScale;zY=cy-py*zScale;zClamp();zApply();
+}
+function openZoom(photoEl,tapX,tapY){
+ const img=photoEl.querySelector('img');if(!img)return;
+ const r=photoEl.getBoundingClientRect();
+ const fx=Math.min(1,Math.max(0,(tapX-r.left)/r.width));
+ const fy=Math.min(1,Math.max(0,(tapY-r.top)/r.height));
+ zoomStage.innerHTML=photoEl.innerHTML.replace(/<div class="zoomHint">.*?<\/div>/,'');
+ const nw=img.naturalWidth||760,nh=img.naturalHeight||507,ar=nw/nh;
+ zBaseW=Math.min(innerWidth,innerHeight*ar);zBaseH=zBaseW/ar;
+ zoomStage.style.width=zBaseW+'px';zoomStage.style.height=zBaseH+'px';
+ zoomOverlay.classList.add('open');document.body.style.overflow='hidden';
+ // タップした場所が画面中央に来るよう、まず等倍配置してからその点を中心に2.5倍
+ zScale=1;zX=(innerWidth-zBaseW)/2;zY=(innerHeight-zBaseH)/2;zApply();
+ const px=zX+fx*zBaseW,py=zY+fy*zBaseH;
+ // その点が中央へ来るよう平行移動しつつ拡大
+ zScale=2.5;zX=innerWidth/2-fx*zBaseW*zScale;zY=innerHeight/2-fy*zBaseH*zScale;
+ zClamp();zApply();
+}
+function closeZoom(){zoomOverlay.classList.remove('open');document.body.style.overflow='';zoomStage.innerHTML=''}
+zoomOverlay.querySelector('#zoomClose').addEventListener('click',e=>{e.stopPropagation();closeZoom()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeZoom()});
+// 詳細・クイズの写真タップで開く（スワイプ方向切替と競合しないよう移動量で判定）
+document.addEventListener('click',e=>{
+ const p=e.target.closest('.photo');if(!p||zoomOverlay.contains(p))return;
+ if(p.dataset.swiped==='1'){p.dataset.swiped='';return}
+ openZoom(p,e.clientX,e.clientY);
+});
+// ピンチ・ドラッグ・ダブルタップ（Pointer Events）
+const pointers=new Map();let pinchDist=0,pinchMid=null,lastTap=0,lastTapPos=null,moved=0,downPos=null;
+zoomOverlay.addEventListener('pointerdown',e=>{
+ if(e.target.id==='zoomClose')return;
+ zoomOverlay.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ moved=0;downPos={x:e.clientX,y:e.clientY};
+ if(pointers.size===2){const a=[...pointers.values()];pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);pinchMid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}
+});
+zoomOverlay.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ const prev=pointers.get(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(downPos)moved=Math.max(moved,Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y));
+ if(pointers.size===2){
+  const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+  if(pinchDist>0){zX+=mid.x-pinchMid.x;zY+=mid.y-pinchMid.y;zSet(zScale*d/pinchDist,mid.x,mid.y)}
+  pinchDist=d;pinchMid=mid;
+ }else if(pointers.size===1&&zScale>1){
+  zX+=e.clientX-prev.x;zY+=e.clientY-prev.y;zClamp();zApply();
+ }
+});
+function zPointerEnd(e){
+ const wasSingle=pointers.size===1;
+ pointers.delete(e.pointerId);pinchDist=0;
+ if(!wasSingle||e.target.id==='zoomClose')return;
+ if(moved<12){ // タップ
+  const now=Date.now();
+  if(now-lastTap<320&&lastTapPos&&Math.hypot(e.clientX-lastTapPos.x,e.clientY-lastTapPos.y)<60){
+   // ダブルタップ: その場所へ寄る／戻す
+   if(zScale>1.05){zScale=1;zClamp();zApply()}
+   else{const px=(e.clientX-zX)/zScale,py=(e.clientY-zY)/zScale;zScale=2.5;zX=innerWidth/2-px*zScale;zY=innerHeight/2-py*zScale;zClamp();zApply()}
+   lastTap=0;lastTapPos=null;
+  }else{lastTap=now;lastTapPos={x:e.clientX,y:e.clientY};
+   // 背景（写真の外）タップで閉じる判定は遅延させ、ダブルタップと区別
+   const x=e.clientX,y=e.clientY,t=now;
+   setTimeout(()=>{if(lastTap===t&&(x<zX||x>zX+zBaseW*zScale||y<zY||y>zY+zBaseH*zScale))closeZoom()},340);
+  }
+ }
+}
+zoomOverlay.addEventListener('pointerup',zPointerEnd);
+zoomOverlay.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinchDist=0});
+zoomOverlay.addEventListener('dblclick',e=>e.preventDefault());
+zoomOverlay.addEventListener('wheel',e=>{e.preventDefault();zSet(zScale*(e.deltaY<0?1.15:0.87),e.clientX,e.clientY)},{passive:false});
+
+renderNav();renderList();show(DATA.findIndex(d=>d[1]=="頭部正面 PA/AP"));
+</script></body></html>
