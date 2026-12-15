@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>定食屋と消費税1%</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#2b2118;--wood:#5a3a20;--wood2:#3e2812;--paper:#fff7e6;--red:#c73e2e;--green:#1e7d46;--blue:#1d63b8}
+body{margin:0;background:#20291d radial-gradient(120% 90% at 50% 0%,#3a4a33 0%,#20291d 60%);font-family:"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
+#wrap{max-width:430px;margin:0 auto;background:var(--paper);min-height:100dvh;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.55)}
+header{position:relative;color:#fff8ea;padding:12px 16px 11px;display:flex;justify-content:space-between;align-items:center;
+ background:linear-gradient(180deg,#6d4726,#54351a 55%,#452a12);border-bottom:3px solid #2e1c0a;overflow:hidden}
+header::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(93deg,transparent 0 26px,rgba(0,0,0,.13) 26px 27px,transparent 27px 54px);pointer-events:none}
+header b{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:20px;letter-spacing:.06em;text-shadow:0 2px 0 rgba(0,0,0,.35);z-index:1}
+header b small{display:block;font-family:"Hiragino Sans",sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.28em;color:#f0d9a8;margin-top:1px}
+#money{font-size:20px;font-weight:800;color:#ffd94d;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.4);z-index:1;text-align:right}
+#money small{display:block;font-size:10px;color:#f0d9a8;letter-spacing:.3em;font-weight:700}
+#hud{display:flex;gap:6px;padding:8px 10px;background:linear-gradient(180deg,#f3e3bc,#ecd9ab);font-size:12.5px;font-weight:700;flex-wrap:wrap;border-bottom:1px solid #d9c28a}
+#hud span{background:#fffdf4;border:1px solid #cdb37c;border-radius:999px;padding:3px 10px;box-shadow:inset 0 -2px 0 #eadfc0;font-variant-numeric:tabular-nums}
+#scene{position:relative;line-height:0;background:#bfe3f5}
+canvas{display:block;width:100%;height:auto}
+#taxbar{display:flex;text-align:center;border-top:3px solid var(--wood2);border-bottom:3px solid var(--wood2)}
+#taxbar div{flex:1;padding:7px 2px 8px;color:#fff;position:relative}
+#taxbar div+div{border-left:2px solid rgba(0,0,0,.25)}
+#taxbar b{font-size:19px;font-weight:800;letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+#taxbar small{display:block;font-size:11px;font-weight:700;opacity:.95;margin-top:1px}
+.t1{background:linear-gradient(180deg,#2ea35c,#1e7d46)}.t2{background:linear-gradient(180deg,#d84f3c,#b93324)}.t3{background:linear-gradient(180deg,#2a76cc,#1a56a3)}
+#dlg{background:linear-gradient(180deg,#fffaf0,#fdf1d7);padding:14px 16px 16px;flex:1}
+#who{display:inline-block;background:linear-gradient(180deg,#6d4726,#4c3016);color:#ffeec4;font-weight:800;padding:3px 14px;border-radius:4px 12px 4px 12px;font-size:14px;letter-spacing:.08em;margin-bottom:8px;box-shadow:0 2px 0 rgba(62,40,18,.45)}
+#msg{font-size:19px;line-height:1.6;font-weight:700;min-height:62px;white-space:pre-line;letter-spacing:.01em}
+#msg .r{color:var(--red)}#msg .g{color:var(--green)}#msg .b{color:var(--blue)}
+#choices{display:grid;gap:10px;margin-top:12px}
+button{font:inherit;font-size:17px;font-weight:800;padding:14px 14px 13px 18px;border-radius:10px;border:2px solid var(--wood2);color:var(--ink);cursor:pointer;text-align:left;position:relative;
+ background:linear-gradient(180deg,#ffe27a,#ffd94d 55%,#f5c93c);box-shadow:0 4px 0 var(--wood2),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .06s,box-shadow .06s}
+button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:8px 0 0 8px;background:var(--red)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood2)}
+button small{display:block;font-size:13px;font-weight:700;color:#6b5320;margin-top:3px;line-height:1.45}
+button.alt{background:linear-gradient(180deg,#fffdf6,#fdf3da)}
+button.alt::before{background:var(--green)}
+button:disabled{opacity:.45}
+button.battle{padding-right:84px}
+.battleIcon{position:absolute;top:10px;right:10px;background:linear-gradient(180deg,#e05543,#c73e2e);color:#fff;font-size:13px;font-weight:900;letter-spacing:.06em;padding:3px 9px;border-radius:999px;border:2px solid #fff3d0;box-shadow:0 2px 0 rgba(62,40,18,.45);transform:rotate(3deg);pointer-events:none}
+#result{display:none;background:#fffdf6;border:2px solid #cdb37c;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:15.5px;font-weight:700;line-height:1.75;box-shadow:inset 0 0 0 3px #fdf3da;font-variant-numeric:tabular-nums}
+#result .row{display:flex;justify-content:space-between;border-bottom:1px dashed #ddc896}
+#result .row:last-child{border:none;font-size:19px;padding-top:2px}
+.plus{color:var(--green)}.minus{color:var(--red)}
+footer{padding:9px 14px 12px;font-size:11px;color:#77694a;background:#f3e3bc;line-height:1.6;border-top:1px solid #d9c28a}
+</style></head><body>
+<div id="wrap">
+<header><b>定食屋と消費税1%<small>2027年4月からの2年間</small></b><span id="money"><small>店のお金</small><span id="moneyVal">¥1,200,000</span></span></header>
+<div id="hud"><span id="hMonth">2027年4月</span><span id="hReg">常連 180人</span><span id="hCust">客 1,200人/月</span><span id="hTake">持ち帰り なし</span><span id="hRival">コンビニ 様子見</span><span id="hFlow">客の流れ 定食屋7 : コンビニ3</span></div>
+<div id="scene"><canvas id="cv" width="860" height="680"></canvas></div>
+<div id="taxbar">
+<div class="t1"><b>仕入れ 1%</b><small>食材 8% → 1%</small></div>
+<div class="t2"><b>店内 10%</b><small>そのまま</small></div>
+<div class="t3"><b>持ち帰り 1%</b><small>弁当・コンビニ</small></div>
+</div>
+<div id="dlg">
+<span id="who">店主</span>
+<div id="msg"></div>
+<div id="result"></div>
+<div id="choices"></div>
+</div>
+<footer>2027年4月から2年間、飲食料品の消費税は8%→1%。店内飲食は10%のまま、持ち帰りは1%。客数の減り方は目安（業界調査では外食企業の57.8%が客数減を予想、減る幅は10〜15%という回答も）。客数は月1,200人（1日約48人）の小さな定食屋として計算。数字は目安です。</footer>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const yen=n=>'¥'+Math.round(n).toLocaleString();
+let S;
+function reset(){S={history:{},rivalMove:null,rivalLast:'',month:0,money:1200000,regulars:180,staff:0,interior:0,menu:0,sns:0,negotiate:0,takeout:false,price:1000,totalProfit:0,phase:'intro',step:0,buy:1200,policy:null,weather:'晴れ',event:null,lastCust:1200,rep:50,fatigue:0,sit:null,act:null,buyMod:{unit:1,quality:0},lastSit:''};}
+reset();
+
+// ================= scene =================
+// logical stage 430x340, canvas is 2x for retina sharpness
+const W=430,H=340;
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function G(x,y,w,h,stops){const g=ctx.createLinearGradient(x,y,x,y+h);stops.forEach(s=>g.addColorStop(s[0],s[1]));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function poly(pts,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fill();}
+function ell(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();}
+function line(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.lineWidth=w||1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function txt(s,x,y,size,c,align,weight,font){ctx.fillStyle=c;ctx.font=(weight||800)+' '+size+'px '+(font||'"Hiragino Sans","Noto Sans JP",sans-serif');ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function speckle(x,y,w,h,n,cols,aMax,sMax){seed=1234;for(let i=0;i<n;i++){ctx.globalAlpha=.05+rnd()*(aMax||.12);R(x+rnd()*w,y+rnd()*h,1+rnd()*(sMax||2.4),1+rnd()*1.6,cols[i%cols.length]);}ctx.globalAlpha=1;}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));return 'rgb('+r+','+g+','+b+')';}
+
+const walkers=[];
+const SKINS=['#f6cfa3','#eebd8f','#f9dcb8','#e8b07e'];
+const SHIRTS=['#d84f3c','#2a76cc','#2ea35c','#f2a03d','#7a5fb0','#e8e3d8','#3aa6a0','#c95d8f'];
+const HAIRS=['#2b2118','#4a3220','#6b4a2a','#1d1d22','#8a8d94'];
+let crowdIn=7,crowdOut=3,spawnSeq=0,flowInPct=70;
+let enteredIn=0,enteredOut=0,badgePulseIn=0,badgePulseOut=0,hudFlowTick=0;
+const DOOR={in:{x:110,y:294},out:{x:350,y:294}};          // sidewalk in front of each door
+const INSIDE={in:[{x:92,y:257},{x:128,y:257},{x:110,y:255}],   // counter seats behind noren
+              out:[{x:318,y:248},{x:340,y:248},{x:378,y:248}]}; // bento shelves behind glass
+function actualFlow(){const nIn=walkers.filter(w=>w.dest==='in').length;return {nIn:nIn,nOut:walkers.length-nIn};}
+function pickDest(exclude){
+  // keep the street ratio exactly on target so badges never drift on their own
+  const others=walkers.filter(w=>w!==exclude);
+  const inCount=others.filter(w=>w.dest==='in').length;
+  return inCount<crowdIn?'in':'out';
+}
+function newWalker(dest,fromDoor){
+  spawnSeq++;
+  const lane=Math.random();
+  const w={dest,lane,shirt:SHIRTS[(spawnSeq*3)%SHIRTS.length],skin:SKINS[spawnSeq%SKINS.length],
+    hair:HAIRS[(spawnSeq*2+1)%HAIRS.length],ph:Math.random()*6.28,
+    speed:34+Math.random()*16,state:'walk',wait:0,alpha:1,baseScale:.74+lane*.15,scale:.74+lane*.15,
+    bag:false,say:0,sayText:'',seat:spawnSeq%3};
+  if(fromDoor){ // already inside: finish up, then walk out of the door
+    const spot=INSIDE[dest][w.seat];
+    w.x=spot.x;w.y=spot.y;w.scale=w.baseScale*.68;w.state='inside';w.wait=.6+Math.random()*1.6;w.bag=dest==='out';
+  }else{
+    const fromLeft=Math.random()<.5;
+    w.x=fromLeft?-20:450;w.y=290+lane*13;
+    if(Math.random()<.3){w.state='queue';w.tx=DOOR[dest].x+(dest==='in'?-40-Math.random()*24:36+Math.random()*24);w.ty=294+lane*9;}
+    else{w.tx=DOOR[dest].x+(Math.random()*8-4);w.ty=DOOR[dest].y+lane*5;}
+  }
+  return w;
+}
+function retarget(w,dest,sayIt){
+  w.dest=dest;w.state='walk';w.bag=false;
+  w.tx=DOOR[dest].x+(Math.random()*8-4);w.ty=DOOR[dest].y+w.lane*5;
+  if(sayIt){w.say=1.8;w.sayText=dest==='in'?'定食屋にしよ':'弁当 税1%！';}
+}
+// Set how many of the 10 street customers head to each shop.
+// Existing customers visibly turn around when the ratio changes.
+function setFlow(nIn,nOut){
+  nIn=Math.max(1,Math.min(9,nIn));nOut=Math.max(1,10-nIn);
+  const changed=(nIn!==crowdIn||nOut!==crowdOut);
+  crowdIn=nIn;crowdOut=nOut;flowInPct=nIn*10;
+  while(walkers.length<10){const w=newWalker(pickDest(),false);w.x=40+Math.random()*350;walkers.push(w);}
+  if(walkers.length>10)walkers.length=10;
+  // flip street customers (not those already inside) until the ratio matches
+  let guard=0,sayCount=0;
+  const countIn=()=>walkers.filter(w=>w.dest==='in').length;
+  while(countIn()!==nIn&&guard++<20){
+    const needIn=countIn()<nIn;
+    const cand=walkers.find(w=>w.dest!==(needIn?'in':'out')&&['walk','queue','wait','leave','enter','exit'].includes(w.state));
+    if(!cand)break;
+    retarget(cand,needIn?'in':'out',changed&&sayCount++<2);
+  }
+  updateFlowHud();
+}
+function updateFlowHud(){
+  const hf=document.getElementById('hFlow');if(!hf)return;
+  const a=actualFlow();
+  hf.textContent='客の流れ 定食屋'+a.nIn+' : コンビニ'+a.nOut+'（入店 '+enteredIn+' : '+enteredOut+'）';
+}
+function spawnWalkers(nIn,nOut){setFlow(nIn,nOut);}
+setFlow(7,3);
+let lastT=0;
+function updateWalkers(t){
+  const dt=Math.min(.05,Math.max(0,(t-lastT)/1000||0));lastT=t;
+  for(let i=0;i<walkers.length;i++){
+    const w=walkers[i];
+    // scale shrinks as they go through the door, grows coming back out
+    const targetScale=w.baseScale*(w.y<272?.68:w.y<288?.84:1);
+    w.scale+=(targetScale-w.scale)*Math.min(1,dt*5);
+    if(w.state==='wait'||w.state==='inside'){
+      w.wait-=dt;
+      if(w.wait<=0){
+        if(w.state==='wait'){w.state='walk';w.tx=DOOR[w.dest].x;w.ty=DOOR[w.dest].y+w.lane*5;}
+        else{ // done eating / buying: walk back out through the door
+          if(w.dest==='out')w.bag=true;
+          w.state='exit';w.tx=DOOR[w.dest].x;w.ty=DOOR[w.dest].y+w.lane*5;
+        }
+      }
+      if(w.say>0)w.say-=dt;
+      continue;
+    }
+    const dx=w.tx-w.x,dy=w.ty-w.y,dist=Math.hypot(dx,dy);
+    const step=w.speed*dt*(w.state==='enter'||w.state==='exit'?.62:1);
+    if(dist<=Math.max(2,step)){
+      w.x=w.tx;w.y=w.ty;
+      if(w.state==='queue'){w.state='wait';w.wait=1+Math.random()*1.6;}
+      else if(w.state==='walk'){ // at the door front: go in
+        w.state='enter';const spot=INSIDE[w.dest][w.seat];w.tx=spot.x;w.ty=spot.y;
+      }
+      else if(w.state==='enter'){ // inside now: eat / buy for a while
+        w.state='inside';w.wait=2.2+Math.random()*2.4;
+        if(w.dest==='in'){enteredIn++;badgePulseIn=performance.now();}else{enteredOut++;badgePulseOut=performance.now();}
+        updateFlowHud();
+        if(w.dest==='out'&&Math.random()<.5){w.say=1.6;w.sayText='弁当 税1%！';}
+        if(w.dest==='in'&&Math.random()<.4){w.say=1.6;w.sayText='うまい！';}
+      }
+      else if(w.state==='exit'){ // back on the sidewalk: head home
+        w.state='leave';w.tx=Math.random()<.5?-24:454;w.ty=290+w.lane*13;
+      }
+      else if(w.state==='leave'){walkers[i]=newWalker(pickDest(w),false);}
+    }else{
+      w.x+=dx/dist*step;w.y+=dy/dist*step;
+      if(Math.abs(dx)>1)w.face=dx>=0?1:-1;
+    }
+    if(w.say>0)w.say-=dt;
+  }
+}
+
+// ---- blocky character, big and readable ----
+function chara(x,y,s,o){
+  // y = feet. height ~ 66*s. o:{shirt,skin,hair,apron,cap,hachimaki,walk(phase),face(1|-1),wave,bow,bag,pants}
+  const walk=o.walk||0, sw=Math.sin(walk), face=o.face||1;
+  ell(x,y+2,15*s,3.6*s,'rgba(40,30,15,.28)');
+  ctx.save();ctx.translate(x,y);ctx.scale(face*s,s);
+  if(o.bow)ctx.rotate(o.bow);
+  const bob=Math.abs(Math.cos(walk))*1.6*(o.moving?1:.25);
+  ctx.translate(0,-bob);
+  const pants=o.pants||'#3c4a63', shirt=o.shirt;
+  // legs (stepping)
+  const l1=sw*6*(o.moving?1:0), l2=-l1;
+  R(-8.5+l1*.55,-21,7.5,19,shade(pants.startsWith('#')?pants:'#3c4a63',.82));
+  R(1+l2*.55,-21,7.5,19,pants);
+  R(-9.5+l1,-3.4,9.5,3.6,'#33302c'); R(.5+l2,-3.4,9.5,3.6,'#45413a'); // shoes
+  // far arm
+  ctx.save();ctx.translate(-10,-43);ctx.rotate((o.moving?-sw*.55:.08));R(-3.4,0,6.8,17,shade(shirt,.78));R(-3.4,15.5,6.8,5,o.skin);ctx.restore();
+  // torso: front + side face (cube feel)
+  R(-10,-46,19,26,shirt); R(9,-46,4.5,26,shade(shirt,.72));
+  R(-10,-46,19,3,shade(shirt,1.14));
+  if(o.apron){R(-8,-42,15,24,'#fdf6e3');R(-8,-42,15,3,'#e8d9b0');line(-8,-30,7,-30,'#d9c896',1.2);R(-3,-24,8,7,'#f3e7c6');line(-3,-24,5,-24,'#d9c896',1);}
+  if(o.uniform){R(-10,-40,19,4,'#ffffff');R(-10,-33,19,2.4,'#ffd94d');}
+  if(o.tie){poly([[-1.6,-45],[1.6,-45],[2.6,-34],[0,-30],[-2.6,-34]],'#c73e2e');}
+  // near arm
+  ctx.save();ctx.translate(10.5,-43);
+  if(o.wave)ctx.rotate(-2.5+Math.sin(performance.now()/180)*.45);
+  else ctx.rotate(o.moving?sw*.55:-.08);
+  R(-3.4,0,6.8,17,shade(shirt,.92));R(-3.4,15.5,6.8,5,o.skin);
+  if(o.bag){R(-6,19,12,10,'#ffffff');R(-6,19,12,3,'#2a76cc');line(-3,19,-1,15,'#9aa3ad',1.4);line(3,19,1,15,'#9aa3ad',1.4);}
+  ctx.restore();
+  // head cube: front + right side + top
+  const hy=-68;
+  poly([[9,hy+3],[14,hy],[14,hy+19],[9,hy+22]],shade(o.skin,.8));       // side
+  poly([[-10,hy+3],[-5,hy],[14,hy],[9,hy+3]],shade(o.hair,1.12));     // top
+  R(-10,hy+3,19,19,o.skin);
+  R(-10,hy+3,19,6.5,o.hair);                                           // hair fringe
+  R(-10,hy+3,3.4,11,o.hair);                                           // sideburn
+  if(o.hachimaki){R(-10.5,hy+6.5,20,4.6,'#c73e2e');ell(0,hy+8.8,2.6,2.2,'#fff');poly([[9.5,hy+8],[15,hy+13],[12.5,hy+15],[9.5,hy+11]],'#a93224');}
+  if(o.cap){R(-10.5,hy+2,20,5,'#1d63b8');R(2,hy+6.4,11,2.6,'#174e8f');ell(0,hy+4.4,2.4,1.8,'#ffd94d');}
+  // face
+  R(-6.4,hy+12.4,3.2,4.2,'#fff');R(2.6,hy+12.4,3.2,4.2,'#fff');
+  R(-5.2,hy+13.6,2,2.8,'#241a12');R(3.8,hy+13.6,2,2.8,'#241a12');
+  line(-6.6,hy+11,-3.4,hy+10.6,shade(o.hair,.9),1.5);line(2.4,hy+10.6,5.8,hy+11,shade(o.hair,.9),1.5);
+  ell(-7.6,hy+17.6,2.5,1.5,'rgba(240,140,120,.55)');ell(6.8,hy+17.6,2.5,1.5,'rgba(240,140,120,.55)');
+  if(o.sad){ctx.strokeStyle='#7a4a30';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(-.4,hy+21.4,3.4,Math.PI*1.15,Math.PI*1.85);ctx.stroke();}
+  else{ctx.strokeStyle='#7a4a30';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(-.4,hy+17.8,3.6,Math.PI*.15,Math.PI*.85);ctx.stroke();}
+  ctx.restore();
+}
+
+function cloud(x,y,s,a){
+  ctx.globalAlpha=a;
+  ell(x,y+3*s,30*s,9*s,'#dfeef8');ell(x-16*s,y+5*s,18*s,7*s,'#dfeef8');ell(x+17*s,y+5*s,19*s,7.5*s,'#dfeef8');
+  ell(x,y,30*s,10*s,'#ffffff');ell(x-16*s,y+2*s,18*s,7.5*s,'#ffffff');ell(x+17*s,y+2*s,19*s,8*s,'#ffffff');ell(x+2*s,y-6*s,17*s,8*s,'#ffffff');
+  ctx.globalAlpha=1;
+}
+function tree(x,y,s,c1,c2){
+  R(x-2.4*s,y-26*s,4.8*s,26*s,'#6b4a2a');R(x-2.4*s,y-26*s,1.8*s,26*s,'#7d5836');
+  ell(x,y-38*s,17*s,15*s,c2);ell(x-13*s,y-29*s,12*s,10*s,c2);ell(x+13*s,y-29*s,12*s,10*s,c2);
+  ell(x-3*s,y-42*s,14*s,12*s,c1);ell(x-14*s,y-32*s,9*s,8*s,c1);ell(x+11*s,y-33*s,9*s,8*s,c1);
+  seed=x*10|0;for(let i=0;i<14;i++)ell(x-15*s+rnd()*30*s,y-50*s+rnd()*24*s,1.8*s,1.5*s,'rgba(255,255,255,.20)');
+}
+function signPlate(x,y,w,label,pct,color){
+  // hanging wooden plate with big %
+  line(x+8,y-14,x+8,y,'#4a3826',2);line(x+w-8,y-14,x+w-8,y,'#4a3826',2);
+  ctx.save();ctx.shadowColor='rgba(40,25,10,.35)';ctx.shadowBlur=5;ctx.shadowOffsetY=3;
+  rr(x,y,w,34,6);const g=ctx.createLinearGradient(x,y,x,y+34);g.addColorStop(0,'#fffdf4');g.addColorStop(1,'#f7ead0');ctx.fillStyle=g;ctx.fill();ctx.restore();
+  rr(x,y,w,34,6);ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.stroke();
+  txt(label,x+w/2,y+10,11,'#6b5320');
+  txt(pct,x+w/2,y+24.5,17,color);
+}
+
+function drawTeishokuya(t){
+  const x=16,y=118,w=178,h=140; // facade
+  ell(x+w/2,y+h+6,w*.58,9,'rgba(50,35,15,.25)');
+  // side wall (depth)
+  poly([[x+w,y+16],[x+w+13,y+6],[x+w+13,y+h-4],[x+w,y+h]],'#d9c096');
+  // wall: warm plaster + wood lower
+  G(x,y,w,h,[[0,'#f6e7c4'],[.62,'#efd9ae'],[1,'#e6cb96']]);
+  speckle(x,y,w,h,260,['#c9a86a','#fff3d0','#b98f4e'],.10,2);
+  G(x,y+h-46,w,46,[[0,'#8a5f36'],[1,'#6e4825']]);
+  for(let i=0;i<12;i++){line(x+4+i*15,y+h-46,x+4+i*15,y+h,'rgba(50,30,12,.35)',1.4);}
+  line(x,y+h-46,x+w,y+h-46,'#54371a',2.4);
+  // roof: tiled, layered
+  poly([[x-10,y+18],[x+16,y-16],[x+w-6,y-16],[x+w+12,y+18]],'#9c4034');
+  poly([[x+16,y-16],[x+w-6,y-16],[x+w+6,y-24],[x+28,y-24]],'#b04a3c');
+  ctx.save();ctx.beginPath();ctx.moveTo(x-10,y+18);ctx.lineTo(x+16,y-16);ctx.lineTo(x+w-6,y-16);ctx.lineTo(x+w+12,y+18);ctx.closePath();ctx.clip();
+  for(let r=0;r<4;r++){const ry=y+14-r*9;line(x-12,ry,x+w+14,ry,'rgba(90,25,18,.45)',2);}
+  for(let i=0;i<16;i++){line(x-4+i*12.4,y+18,x+10+i*11.6,y-16,'rgba(90,25,18,.30)',1.6);}
+  G(x-10,y-24,w+24,44,[[0,'rgba(255,220,190,.28)'],[.5,'rgba(255,220,190,0)'],[1,'rgba(60,15,10,.22)']]);
+  ctx.restore();
+  R(x-10,y+16,w+22,5,'#6e2a20');
+  // sign board
+  ctx.save();ctx.shadowColor='rgba(50,30,10,.4)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+  rr(x+22,y+24,134,36,4);const sg=ctx.createLinearGradient(x,y+24,x,y+60);sg.addColorStop(0,'#7a5230');sg.addColorStop(1,'#5a3a20');ctx.fillStyle=sg;ctx.fill();ctx.restore();
+  rr(x+22,y+24,134,36,4);ctx.strokeStyle='#3e2812';ctx.lineWidth=2;ctx.stroke();
+  for(let i=0;i<5;i++)line(x+26,y+30+i*6.4,x+152,y+30+i*6.4,'rgba(0,0,0,.16)',1);
+  txt('定 食 屋',x+89,y+43,27,'#fff3d0','center',800,'"Hiragino Mincho ProN","Noto Serif JP",serif');
+  ell(x+30,y+31,2,2,'#d9c28a');ell(x+148,y+31,2,2,'#d9c28a');ell(x+30,y+53,2,2,'#d9c28a');ell(x+148,y+53,2,2,'#d9c28a');
+  // noren (waving)
+  const nx=x+58,ny=y+66;
+  line(nx-4,ny,nx+76,ny,'#4a3826',3);
+  for(let i=0;i<4;i++){
+    const sway=Math.sin(t/420+i*.9)*2.2;
+    poly([[nx+i*18,ny],[nx+17+i*18,ny],[nx+17+i*18+sway,ny+30],[nx+i*18+sway,ny+30]],i%2?'#33527e':'#3d6196');
+    line(nx+i*18+sway,ny+30,nx+17+i*18+sway,ny+30,'#f3e7c6',2);
+  }
+  txt('定',nx+36,ny+15,17,'#fff3d0','center',800,'"Hiragino Mincho ProN","Noto Serif JP",serif');
+  // doorway behind noren (warm interior)
+  G(nx+2,ny+30,68,h-96,[[0,'#7a4a22'],[1,'#4c2c12']]);
+  ell(nx+36,ny+40,13,6,'rgba(255,190,90,.45)');
+  // window left: interior tables + steam
+  const wx=x+10,wy=y+68;
+  rr(wx,wy,42,52,3);ctx.fillStyle='#5a3a20';ctx.fill();
+  G(wx+3,wy+3,36,46,[[0,'#ffe9b8'],[1,'#f2b96e']]);
+  R(wx+3,wy+34,36,4,'#8a5f36'); // counter
+  ell(wx+13,wy+32,6,2.6,'#fffdf4');ell(wx+29,wy+32,6,2.6,'#fffdf4');
+  ell(wx+13,wy+30.6,4,1.8,'#e8a04c');ell(wx+29,wy+30.6,4,1.8,'#c73e2e');
+  for(let i=0;i<3;i++){const sx=wx+11+i*10,sy=wy+24-((t/26+i*9)%14);ctx.globalAlpha=.55-((t/26+i*9)%14)/30;ell(sx+Math.sin(t/300+i)*1.6,sy,2.6,4,'#ffffff');ctx.globalAlpha=1;}
+  // seated customers eating (chopsticks move)
+  [[wx+13,'#d84f3c',0],[wx+29,'#2a76cc',2.1]].forEach(e=>{
+    const ex=e[0],bob=Math.sin(t/460+e[2])*1.1;
+    R(ex-6,wy+25+bob,12,10,e[1]);            // body
+    R(ex-5,wy+13+bob,10,11,'#f6cfa3');       // head
+    R(ex-5,wy+13+bob,10,3.6,'#2b2118');      // hair
+    R(ex-2.8,wy+18.4+bob,1.8,2.4,'#241a12');R(ex+1.4,wy+18.4+bob,1.8,2.4,'#241a12');
+    const a=Math.sin(t/300+e[2])*.5;
+    line(ex+5,wy+29+bob,ex+9+Math.cos(a)*3,wy+33+Math.sin(a)*3,'#f6cfa3',2.6); // arm
+    line(ex+9+Math.cos(a)*3,wy+33+Math.sin(a)*3,ex+6,wy+31,'#6b4a2a',1.2);     // chopsticks
+  });
+  line(wx+21,wy+3,wx+21,wy+49,'#5a3a20',2.4);
+  // menu board right
+  const mx=x+w-44,my=y+66;
+  rr(mx,my,40,56,3);ctx.fillStyle='#fffdf4';ctx.fill();rr(mx,my,40,56,3);ctx.strokeStyle='#5a3a20';ctx.lineWidth=2;ctx.stroke();
+  txt('日替り',mx+20,my+9,9,'#c73e2e');txt('定食',mx+20,my+20,10.5,'#2b2118');
+  txt(yen(S.price),mx+20,my+32,9,'#2b2118');
+  txt('税込',mx+20,my+42,7.5,'#c73e2e');
+  txt(yen(Math.round(S.price*1.1)),mx+20,my+51,8.5,'#c73e2e');
+  // lantern
+  const lx=x+34,sway2=Math.sin(t/520)*.06;
+  ctx.save();ctx.translate(lx,y+62);ctx.rotate(sway2);
+  line(0,-8,0,0,'#4a3826',2);
+  const lg=ctx.createRadialGradient(0,13,2,0,13,17);lg.addColorStop(0,'#fff3c4');lg.addColorStop(.7,'#ffb84d');lg.addColorStop(1,'#e07f2e');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.ellipse(0,13,11,14,0,0,Math.PI*2);ctx.fill();
+  for(let i=-2;i<=2;i++){ctx.strokeStyle='rgba(160,80,20,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,13,Math.abs(i)*4.4+2,14,0,0,Math.PI*2);ctx.stroke();}
+  R(-5,-2,10,3.4,'#4a3826');R(-5,25,10,3.4,'#4a3826');
+  txt('めし',0,13.5,10,'#8e2f25','center',800,'"Hiragino Mincho ProN","Noto Serif JP",serif');
+  ctx.restore();
+  ell(lx,y+76,26,14,'rgba(255,180,80,.16)');
+  // crates of vegetables (仕入れ)
+  const cx=x+6,cy=y+h-2;
+  [[0,0],[26,0],[13,-15]].forEach((p,ci)=>{
+    const bx=cx+p[0],by=cy+p[1];
+    R(bx,by-15,24,15,'#a97a44');R(bx,by-15,24,3.4,'#8a5f36');
+    line(bx,by-8,bx+24,by-8,'rgba(70,45,18,.5)',1.4);line(bx+8,by-15,bx+8,by,'rgba(70,45,18,.4)',1.2);line(bx+16,by-15,bx+16,by,'rgba(70,45,18,.4)',1.2);
+    seed=40+ci;const cols=ci===0?['#e86a3c','#f28c4c']:ci===1?['#5da84e','#7cc464']:['#f2d06b','#e8b84c'];
+    for(let i=0;i<6;i++)ell(bx+4+rnd()*16,by-16-rnd()*3,3.4,2.8,cols[i%2]);
+  });
+  // A-frame sign
+  poly([[x+40,y+h],[x+51,y+h-27],[x+62,y+h]],'#fffdf4');
+  ctx.strokeStyle='#5a3a20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+40,y+h);ctx.lineTo(x+51,y+h-27);ctx.lineTo(x+62,y+h);ctx.closePath();ctx.stroke();
+  txt('営業中',x+51,y+h-11,9,'#c73e2e');
+}
+
+function drawKonbini(t){
+  const x=240,y=104,w=176,h=154;
+  ell(x+w/2,y+h+6,w*.58,9,'rgba(50,35,15,.25)');
+  poly([[x,y+14],[x-11,y+5],[x-11,y+h-4],[x,y+h]],'#cfd8e2'); // side
+  G(x,y,w,h,[[0,'#fdfefe'],[1,'#e4ebf2']]);
+  speckle(x,y,w,h,120,['#c3d2e0','#ffffff'],.08,2);
+  // sign band
+  G(x,y,w,34,[[0,'#2a76cc'],[1,'#1a56a3']]);
+  R(x,y+34,w,6,'#2ea35c');R(x,y+40,w,3,'#ffd94d');
+  txt('コンビニ',x+62,y+18,24,'#ffffff','center',800);
+  rr(x+w-58,y+7,48,20,4);ctx.fillStyle='#ffffff';ctx.fill();
+  txt('24時間',x+w-34,y+17.5,12,'#c73e2e');
+  // poster
+  rr(x+8,y+50,40,52,3);ctx.fillStyle='#fff3d0';ctx.fill();rr(x+8,y+50,40,52,3);ctx.strokeStyle='#e8b84c';ctx.lineWidth=1.6;ctx.stroke();
+  if(S.rivalMove){txt('対抗中',x+28,y+60,11,'#c73e2e');txt(S.rivalMove.tag,x+28,y+76,12,'#1d63b8');txt('実施中！',x+28,y+92,11,'#2b2118');}
+  else{txt('弁当',x+28,y+62,13,'#c73e2e');txt('税 1%',x+28,y+78,13,'#1d63b8');txt('安い！',x+28,y+92,11,'#2b2118');}
+  // glass front with shelves of bento
+  const gx=x+54,gy=y+50,gw=112,gh=92;
+  rr(gx,gy,gw,gh,3);ctx.fillStyle='#9fc6de';ctx.fill();
+  G(gx,gy,gw,gh,[[0,'#cfeaf8'],[.55,'#a5cfe6'],[1,'#7fabcc']]);
+  // shelves
+  for(let r=0;r<3;r++){
+    const sy=gy+16+r*26;
+    R(gx+5,sy+13,gw-10,3.4,'#eef4f8');R(gx+5,sy+16.4,gw-10,1.6,'#a9bfd0');
+    seed=200+r;
+    for(let i=0;i<7;i++){
+      const bx=gx+8+i*15, cols=['#f28c4c','#5da84e','#e86a8f','#f2d06b','#7cc4e8','#e86a3c','#a8d46b'];
+      rr(bx,sy,12.4,13,1.6);ctx.fillStyle='#fffdf4';ctx.fill();
+      R(bx+1.4,sy+1.4,9.6,6.4,cols[(i+r*2)%7]);
+      ell(bx+6.2,sy+10.4,3.4,1.9,'#f7ead0');
+    }
+  }
+  // glass reflection
+  poly([[gx+12,gy+gh],[gx+44,gy],[gx+62,gy],[gx+30,gy+gh]],'rgba(255,255,255,.30)');
+  poly([[gx+74,gy+gh],[gx+98,gy],[gx+106,gy],[gx+82,gy+gh]],'rgba(255,255,255,.20)');
+  rr(gx,gy,gw,gh,3);ctx.strokeStyle='#7d99ae';ctx.lineWidth=2.4;ctx.stroke();
+  line(gx+gw/2,gy,gx+gw/2,gy+gh,'#7d99ae',2.4);
+  // automatic door (opens as walkers arrive)
+  const open=(Math.sin(t/1400)+1)/2*7;
+  R(gx+gw/2-19-open,gy+gh-40,19,40,'rgba(190,225,245,.85)');
+  R(gx+gw/2+open,gy+gh-40,19,40,'rgba(190,225,245,.85)');
+  txt('自動ドア',gx+gw/2,gy+gh-34,8.6,'#3d6196');
+  // vending machine
+  const vx=x+6,vy=y+h-52;
+  rr(vx,vy,34,52,3);const vg=ctx.createLinearGradient(vx,vy,vx+34,vy);vg.addColorStop(0,'#d84f3c');vg.addColorStop(1,'#a93224');ctx.fillStyle=vg;ctx.fill();
+  rr(vx+3,vy+4,19,32,2);ctx.fillStyle='#dff2fc';ctx.fill();
+  seed=55;for(let r=0;r<3;r++)for(let i=0;i<3;i++){R(vx+5+i*6,vy+7+r*10,4,7,['#f2d06b','#5da84e','#2a76cc','#e86a8f'][(i+r)%4]);}
+  R(vx+24,vy+6,7,10,'#2b2118');ell(vx+27.5,vy+22,2.4,2.4,'#ffd94d');
+  R(vx+4,vy+40,26,8,'#7a241a');
+  // parking lines / curb
+  R(x-4,y+h,w+8,4,'#b9c4ce');
+}
+
+function flowBadge(x,y,title,count,entered,color,pulseAt,t){
+  const age=t-pulseAt,scale=age<450?1+.16*(1-age/450):1;
+  const w=106*scale,h=36*scale;
+  ctx.save();ctx.shadowColor='rgba(40,25,10,.3)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+  rr(x-w/2,y-h/2,w,h,10);ctx.fillStyle='rgba(255,253,244,.96)';ctx.fill();ctx.restore();
+  rr(x-w/2,y-h/2,w,h,10);ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.stroke();
+  poly([[x-5,y+h/2],[x+5,y+h/2],[x,y+h/2+7]],color);
+  txt(title+' '+count+'人',x,y-8.5*scale,11.5*scale,color);
+  txt('入店 '+entered+'人',x,y+6.5*scale,10.5*scale,'#6b5320');
+}
+// floating +/- numbers (money, customers) that rise and fade
+const floaters=[];
+function addFloater(text,x,y,color,size){floaters.push({text:text,x:x,y:y-(floaters.length%3)*22,color:color,size:size||16,born:performance.now()});}
+function drawFloaters(t){
+  for(let i=floaters.length-1;i>=0;i--){
+    const f=floaters[i],age=(t-f.born)/1700;
+    if(age>=1){floaters.splice(i,1);continue;}
+    ctx.globalAlpha=age<.15?age/.15:1-Math.max(0,age-.6)/.4;
+    const y=f.y-age*44;
+    txt(f.text,f.x+1.4,y+1.4,f.size,'rgba(255,253,244,.9)');
+    txt(f.text,f.x,y,f.size,f.color);
+    ctx.globalAlpha=1;
+  }
+}
+function drawScene(t){
+  tickCounters(t);
+  ctx.setTransform(2,0,0,2,0,0);
+  // sky
+  G(0,0,W,250,[[0,'#7ec3ee'],[.45,'#a8dcf5'],[.8,'#dff2e4'],[1,'#fdf3d0']]);
+  // sun + glow
+  const sg=ctx.createRadialGradient(382,40,4,382,40,58);sg.addColorStop(0,'rgba(255,240,180,.95)');sg.addColorStop(.35,'rgba(255,220,130,.55)');sg.addColorStop(1,'rgba(255,220,130,0)');
+  ctx.fillStyle=sg;ctx.fillRect(318,-24,128,128);
+  ell(382,40,17,17,'#ffe98a');ell(382,40,13.5,13.5,'#fff3b0');
+  cloud(((t/90)%520)-60,34,1,.95);cloud(((t/130+240)%520)-60,58,.72,.85);cloud(((t/70+430)%520)-60,22,.55,.8);
+  // birds
+  ctx.strokeStyle='rgba(60,80,100,.65)';ctx.lineWidth=1.6;ctx.lineCap='round';
+  for(let i=0;i<3;i++){const bx=((t/26+i*90)%500)-40,by=44+i*13+Math.sin(t/300+i)*2.4,f=Math.sin(t/110+i*2)*3;
+    ctx.beginPath();ctx.moveTo(bx-6,by+f);ctx.quadraticCurveTo(bx-2,by-3,bx,by);ctx.quadraticCurveTo(bx+2,by-3,bx+6,by+f);ctx.stroke();}
+  // mountains (2 layers)
+  poly([[0,196],[52,128],[96,168],[140,112],[196,172],[238,138],[292,182],[340,124],[396,170],[430,142],[430,250],[0,250]],'#8fb8a8');
+  poly([[140,112],[126,134],[140,128],[152,136]],'rgba(255,255,255,.75)');
+  poly([[340,124],[328,144],[340,139],[352,146]],'rgba(255,255,255,.7)');
+  poly([[0,224],[70,168],[128,206],[210,158],[286,210],[356,172],[430,214],[430,258],[0,258]],'#6fa383');
+  speckle(0,150,W,100,240,['#5d8f71','#84b596','#4e7d61'],.14,2.6);
+  // distant houses
+  seed=31;for(let i=0;i<9;i++){const hx=8+i*48+rnd()*10,hy=228+rnd()*8,hw=20+rnd()*14;
+    R(hx,hy-hw*.62,hw,hw*.62,'rgba(240,238,230,.9)');
+    poly([[hx-2,hy-hw*.62],[hx+hw/2,hy-hw*.62-8],[hx+hw+2,hy-hw*.62]],'rgba(150,90,80,.9)');
+    R(hx+hw*.36,hy-hw*.34,hw*.26,hw*.34,'rgba(120,90,70,.8)');}
+  // utility pole + wires
+  R(213,86,5,176,'#6b543c');R(213,86,2,176,'#7d6547');R(196,98,39,4.4,'#6b543c');R(200,116,31,3.6,'#6b543c');
+  ell(202,96,2.6,3.4,'#dfe8ee');ell(228,96,2.6,3.4,'#dfe8ee');
+  ctx.strokeStyle='rgba(50,45,40,.55)';ctx.lineWidth=1.3;
+  [[202,94,0,66],[228,94,430,58],[202,94,120,78],[228,94,330,74]].forEach(wr=>{
+    ctx.beginPath();ctx.moveTo(wr[0],wr[1]);ctx.quadraticCurveTo((wr[0]+wr[2])/2,Math.max(wr[1],wr[3])+20,wr[2],wr[3]);ctx.stroke();});
+  // trees behind buildings
+  tree(6,262,1.05,'#4e9a52','#3c7f42');tree(424,262,1.1,'#4e9a52','#3c7f42');tree(214,258,.8,'#5da84e','#478c3e');
+  // ground: grass strip, sidewalk, road
+  G(0,252,W,26,[[0,'#79bd57'],[1,'#5da84e']]);
+  speckle(0,252,W,26,300,['#4e9a52','#93d474','#3c7f42'],.2,2.2);
+  seed=77;for(let i=0;i<16;i++){const fx=rnd()*W,fy=258+rnd()*16;ell(fx,fy,1.9,1.9,['#fff','#ffd94d','#f2a8c0'][i%3]);ell(fx,fy,.8,.8,'#e8a04c');}
+  G(0,276,W,30,[[0,'#ddd6c6'],[1,'#c6bda6']]);
+  for(let i=0;i<11;i++)line(i*43,276,i*43,306,'rgba(140,128,102,.55)',1.6);
+  line(0,276,W,276,'#a99c80',2);line(0,306,W,306,'#9c8f72',2.4);
+  speckle(0,276,W,30,220,['#b3a888','#efe8d4'],.16,2);
+  G(0,306,W,34,[[0,'#5c6066'],[1,'#43474d']]);
+  speckle(0,306,W,34,320,['#6e7278','#383c42','#7d8187'],.2,2);
+  for(let i=0;i<6;i++)R(14+i*74,320,38,4.4,'rgba(255,240,190,.85)');
+  // buildings
+  drawTeishokuya(t);
+  drawKonbini(t);
+  // tax plates
+  signPlate(52,44,92,'店内で食べると','税 10%','#c73e2e');
+  signPlate(286,44,92,'持ち帰り弁当','税 1%','#1d63b8');
+  updateWalkers(t);
+  // owner greets in bursts (raise hand, then rest); clerk bows now and then
+  const sad=S.lastCust<1100;
+  const greet=(t%5200)<1900;
+  chara(92,304,1.02,{shirt:'#33527e',skin:'#f6cfa3',hair:'#2b2118',apron:true,hachimaki:true,wave:greet,sad:sad,face:1});
+  const bowCyc=(t%6400);
+  const bow=bowCyc<1500?Math.sin(bowCyc/1500*Math.PI)*.16:0;
+  chara(356,304,1.0,{shirt:'#2a76cc',skin:'#eebd8f',hair:'#2b2118',uniform:true,cap:true,bow:bow,face:-1});
+  // customers: walk in through the door, eat/buy inside, come back out
+  const sorted=[...walkers].sort((a,b)=>a.y-b.y);
+  for(const w of sorted){
+    const inside=w.state==='inside'||(w.state==='enter'&&w.y<276)||(w.state==='exit'&&w.y<276);
+    ctx.save();
+    if(inside){ // visible only through the doorway / glass front
+      ctx.beginPath();
+      if(w.dest==='in')ctx.rect(74,182,72,78);else ctx.rect(294,152,112,100);
+      ctx.clip();
+    }
+    const moving=!['wait','inside'].includes(w.state);
+    chara(w.x,w.y,w.scale,{shirt:w.shirt,skin:w.skin,hair:w.hair,walk:t/88+w.ph,moving:moving,face:w.face||1,bag:w.bag});
+    if(w.state==='inside'&&w.dest==='in'){ // bowl on the counter, steam up
+      ell(w.x+10,w.y-16,7,2.8,'#fffdf4');ell(w.x+10,w.y-17.4,5,2,'#e8a04c');
+      ctx.globalAlpha=.5;ell(w.x+10+Math.sin(t/300+w.ph)*1.4,w.y-24-((t/40+w.ph*8)%8),2.2,3.4,'#ffffff');ctx.globalAlpha=1;
+    }
+    if(w.state==='inside'&&w.dest==='out'&&!w.bag){ // reaching for a bento
+      rr(w.x+8,w.y-30,11,9,1.6);ctx.fillStyle='#fffdf4';ctx.fill();R(w.x+9.4,w.y-28.6,8.2,4.6,'#f28c4c');
+    }
+    ctx.restore();
+    if(w.say>0&&w.sayText){
+      const bx=Math.max(46,Math.min(384,w.x)),by=w.y-58*w.scale;
+      const tw2=w.sayText.length*11+16;
+      rr(bx-tw2/2,by-13,tw2,20,7);ctx.fillStyle='rgba(255,253,244,.96)';ctx.fill();
+      rr(bx-tw2/2,by-13,tw2,20,7);ctx.strokeStyle=w.dest==='in'?'#c73e2e':'#1d63b8';ctx.lineWidth=1.6;ctx.stroke();
+      poly([[bx-4,by+7],[bx+5,by+7],[bx,by+13]],'rgba(255,253,244,.96)');
+      txt(w.sayText,bx,by-2.5,11,w.dest==='in'?'#c73e2e':'#1d63b8');
+    }
+  }
+  {const a=actualFlow();
+   flowBadge(110,268,'定食屋へ',a.nIn,enteredIn,'#c73e2e',badgePulseIn,t);
+   flowBadge(350,268,'コンビニへ',a.nOut,enteredOut,'#1d63b8',badgePulseOut,t);
+   if(++hudFlowTick%20===0)updateFlowHud();}
+  drawFloaters(t);
+  if(S.rivalMove)drawRivalFlag(t);
+  requestAnimationFrame(drawScene);
+}
+function drawRivalFlag(t){
+  const tag=S.rivalMove.tag;
+  const fx=224,fy=150,wave=Math.sin(t/260)*2.4;
+  line(fx,fy-6,fx,292,'#5a4a36',2.6);ell(fx,fy-8,3,3,'#c73e2e');
+  // waving nobori flag between the two shops
+  poly([[fx,fy],[fx+19,fy+3+wave],[fx+19,fy+62+wave],[fx,fy+58]],'#1d63b8');
+  poly([[fx,fy],[fx+19,fy+3+wave],[fx+19,fy+14+wave],[fx,fy+11]],'#ffd94d');
+  txt('対抗',fx+9.5,fy+8+wave*.6,8.6,'#7a4a00');
+  const chars=[...tag].slice(0,5);
+  chars.forEach((c,i)=>txt(c,fx+9.5+wave*(0.25+i*0.14),fy+22+i*10.5,10.5,'#ffffff'));
+  // clerk speech bubble
+  const bx=330,by=214+Math.sin(t/500)*1.6;
+  rr(bx-52,by-15,104,26,9);ctx.fillStyle='rgba(255,253,244,.97)';ctx.fill();
+  rr(bx-52,by-15,104,26,9);ctx.strokeStyle='#1d63b8';ctx.lineWidth=2;ctx.stroke();
+  poly([[bx+16,by+11],[bx+30,by+11],[bx+24,by+20]],'rgba(255,253,244,.97)');
+  txt(tag+'！',bx,by-1.5,13,'#c73e2e');
+}
+requestAnimationFrame(drawScene);
+
+
+// ================= game =================
+const months=[];for(let i=0;i<24;i++){const y=2027+Math.floor((3+i)/12),m=(3+i)%12+1;months.push(y+'年'+m+'月');}
+// numbers roll up/down instead of snapping
+const counters={},resultCounters=[];
+function setCounter(id,value,fmt){
+  const el=$(id);if(!el)return;
+  const cur=counters[id];
+  if(cur&&cur.to===value)return;
+  const from=cur?cur.display:value;
+  counters[id]={from:from,display:from,to:value,start:performance.now(),dur:1000,fmt:fmt,el:el};
+}
+function tickCounters(t){
+  for(const id in counters){
+    const c=counters[id],p=Math.min(1,Math.max(0,(t-c.start)/c.dur));
+    const e=1-Math.pow(1-p,3);
+    c.display=c.from+(c.to-c.from)*e;
+    c.el.textContent=c.fmt(c.display);
+    if(c.el.style)c.el.style.color=p<1?(c.to>c.from?'#1e7d46':c.to<c.from?'#c73e2e':''):'';
+  }
+  for(let i=resultCounters.length-1;i>=0;i--){
+    const c=resultCounters[i],p=Math.min(1,Math.max(0,(t-c.start)/c.dur));
+    if(p<=0)continue;
+    const e=1-Math.pow(1-p,3),v=c.from+(c.to-c.from)*e;
+    c.el.textContent=c.fmt(v);
+    if(p>=1)resultCounters.splice(i,1);
+  }
+}
+function cntSpan(value,kind){
+  return '<span data-count="'+Math.round(value)+'" data-kind="'+kind+'">0</span>';
+}
+function animateResult(){
+  if(!document.querySelectorAll)return;
+  const spans=document.querySelectorAll('#result [data-count]');
+  spans.forEach((el,i)=>{
+    const v=parseFloat(el.getAttribute('data-count')),kind=el.getAttribute('data-kind');
+    const fmt=kind==='yen'?x=>yen(x):kind==='days'?x=>Math.round(x)+'日':x=>Math.round(x).toLocaleString()+'人';
+    resultCounters.push({from:0,to:v,start:performance.now()+i*130,dur:950,fmt:fmt,el:el});
+  });
+}
+function hud(){
+  setCounter('moneyVal',S.money,v=>yen(v));
+  $('hMonth').textContent=months[Math.min(S.month,23)]+'（'+Math.min(S.month+1,24)+'/24か月）';
+  setCounter('hReg',S.regulars,v=>'常連 '+Math.round(v).toLocaleString()+'人');
+  setCounter('hCust',S.lastCust,v=>'客 '+Math.round(v).toLocaleString()+'人/月');
+  $('hTake').textContent=S.takeout?'持ち帰り あり（税1%）':'持ち帰り なし';
+  $('hRival').textContent=S.rivalMove?('コンビニ対抗: '+S.rivalMove.tag):'コンビニ 様子見';
+}
+function say(who,html){$('who').textContent=who;$('msg').innerHTML=html;$('result').style.display='none';}
+function choices(list){
+  const c=$('choices');c.innerHTML='';
+  list.forEach(o=>{
+    const b=document.createElement('button');
+    if(o.alt)b.className='alt';
+    if(o.battle)b.classList.add('battle');
+    if(o.disabled)b.disabled=true;
+    b.innerHTML=o.label+(o.battle?'<span class="battleIcon">勝負！</span>':'')+(o.sub?'<small>'+o.sub+'</small>':'');
+    b.onclick=o.fn;c.appendChild(b);
+  });
+}
+const intro=[
+ ['店主','2027年4月。法律が変わった。\n食材の消費税が <span class="g">8% → 1%</span> になった！'],
+ ['店主','仕入れが安くなる。やった！\n…でも、店内で食べる税は <span class="r">10%のまま</span>。'],
+ ['コンビニ店員','うちの弁当は持ち帰り。\n税は <span class="b">1%</span> ですよ〜。'],
+ ['客','同じ1,000円のごはんでも…\n店内 <span class="r">1,100円</span>、弁当 <span class="b">1,010円</span>。\n差は90円か。弁当にしよ。'],
+ ['店主','仕入れは安いのに、客が逃げる…？\n2年間、この店を守れるか。やってみよう。'],
+];
+function showIntro(){
+  if(S.step===0){enteredIn=0;enteredOut=0;}
+  hud();
+  const [who,txt]=intro[S.step];
+  say(who,txt);
+  spawnWalkers(S.step<2?8:5,S.step<2?2:5);
+  choices([{label:S.step<intro.length-1?'つぎへ ▶':'店を開ける ▶',fn:()=>{S.step++;if(S.step>=intro.length){S.phase='buy';monthStart();}else showIntro();}}]);
+}
+// ---- situations: every month is different ----
+const SITUATIONS=[
+ {id:'rain',who:'店主',text:'雨の日が続く月。\n店まで歩く客が減りそう。',cust:-6,out:2,tags:['delivery','coupon']},
+ {id:'heat',who:'客',text:'暑い。冷たい麺が食べたい。\n弁当も傷みやすい季節。',cust:-3,out:-2,tags:['seasonal','takeout']},
+ {id:'cold',who:'客',text:'寒い。温かい定食が恋しい。\nでも財布は固い。',cust:2,out:-3,tags:['seasonal','regular']},
+ {id:'rivalCut',who:'コンビニ店員',text:'弁当を値下げしました〜。\n税1%に値下げ、強いですよ。',cust:0,out:6,tags:['rival','cut','stamp']},
+ {id:'rivalNew',who:'客',text:'コンビニの新作弁当、評判いいらしい。\n一度食べてみたい。',cust:0,out:5,tags:['rival','newdish','sns']},
+ {id:'snsTrend',who:'常連さん',text:'近所の店がSNSで話題になっとる。\nうちも何かできんかね。',cust:3,out:0,tags:['sns','newdish']},
+ {id:'regularAsk',who:'常連さん',text:'夜も開いとったら寄るのに。\n仕事帰り、弁当ばっかりでね。',cust:2,out:0,tags:['night','regular']},
+ {id:'staffTired',who:'店主',text:'スタッフが疲れとる。\n無理させると辞めてしまう。',cust:-2,out:1,tags:['rest','train','early']},
+ {id:'ingUp',who:'市場のおっちゃん',text:'野菜が高騰しとる。\n仕入れの値段、上がるよ。',cust:0,out:0,unit:1.12,tags:['negotiate','cut']},
+ {id:'ingDown',who:'市場のおっちゃん',text:'今日は魚が大漁。\n安く仕入れられるよ。',cust:2,out:0,unit:.9,tags:['seasonal','premium']},
+ {id:'festival',who:'店主',text:'近所で祭りがある月。\n人出は多いが、屋台も出る。',cust:10,out:3,tags:['takeout','night','seasonal']},
+ {id:'office',who:'客',text:'近くの会社の昼休みが短くなった。\nゆっくり食べる時間がねえ。',cust:-4,out:5,tags:['takeout','delivery','cut']},
+ {id:'payday',who:'客',text:'給料日明け。\nちょっと贅沢してもいいかな。',cust:5,out:-2,tags:['premium','seasonal']},
+ {id:'construction',who:'店主',text:'店の前の工事で道が狭い。\n常連は来てくれるが、新規は減る。',cust:-7,out:2,tags:['regular','coupon','delivery']},
+ {id:'tv',who:'店主',text:'地元テレビの取材打診が来た。\n出れば客は増えるが、準備が大変。',cust:4,out:0,tags:['sns','train','clean']},
+ {id:'school',who:'学生',text:'近くの学校の部活帰り、\n腹ペコ集団がうろうろしとる。',cust:6,out:2,tags:['cut','stamp','takeout']},
+ {id:'elderly',who:'常連さん',text:'年配の客が増えてきた。\n小鉢と味噌汁が評判よ。',cust:3,out:-2,tags:['regular','premium','clean']},
+ {id:'takeoutAsk',who:'客',text:'持ち帰りできたら買うのに、\nという声が増えてきた。',cust:0,out:4,tags:['takeout','delivery']},
+ {id:'quiet',who:'店主',text:'特に何もない月。\nこういう月こそ、差がつく。',cust:0,out:0,tags:['newdish','train','clean','stamp']},
+];
+function pickSituation(){
+  let pool=SITUATIONS.filter(s=>s.id!==S.lastSit);
+  // seasonal flavour by calendar month
+  const m=(3+S.month)%12+1;
+  if(m>=7&&m<=8)pool=pool.concat(SITUATIONS.filter(s=>s.id==='heat'));
+  if(m===12||m<=2)pool=pool.concat(SITUATIONS.filter(s=>s.id==='cold'));
+  if(m===6)pool=pool.concat(SITUATIONS.filter(s=>s.id==='rain'));
+  const s=pool[Math.floor(Math.random()*pool.length)];
+  S.lastSit=s.id;S.sit=s;return s;
+}
+const jit=v=>v*(0.75+Math.random()*0.6); // effects wobble month to month
+function monthStart(){
+  enteredIn=0;enteredOut=0;
+  S.rivalMove=null;
+  hud();
+  const sit=pickSituation();
+  const weathers=['晴れ','晴れ','雨','暑い','寒い'];
+  S.weather=weathers[Math.floor(Math.random()*weathers.length)];
+  S.event=sit.id==='rivalCut'?'bento':null;
+  say(sit.who,months[S.month]+'。天気は'+S.weather+'。\n'+sit.text+'\nまず仕入れ。食材は税<span class="g">1%</span>。どう買う？');
+  flowFromEstimate(null,null);
+  const baseUnit=300*(sit.unit||1);
+  const buys=[
+    {label:'いつもの市場で1,200人分',sub:'原価 '+yen(baseUnit)+'/人分。品質は安定',buy:1200,unit:1,quality:0},
+    {label:'少なめ1,020人分',sub:'廃棄は少ない。客が来たら売り切れ',buy:1020,unit:1,quality:0},
+    {label:'多め1,380人分',sub:'安い税のうちに多めに。余ると廃棄',buy:1380,unit:.97,quality:0},
+    {label:'安い卸で1,320人分',sub:'原価8%安い。ただし品質にばらつき',buy:1320,unit:.92,quality:-1},
+    {label:'近所の農家から1,080人分',sub:'原価5%高い。新鮮で常連が喜ぶ',buy:1080,unit:1.05,quality:1},
+    {label:'魚屋と交渉して1,200人分',sub:'原価4%安い。魚中心の献立になる',buy:1200,unit:.96,quality:0},
+    {label:'まとめ買い1,560人分',sub:'原価6%安い。売れ残りの廃棄が怖い',buy:1560,unit:.94,quality:0},
+  ];
+  // situation tilts which buy options appear; always keep the standard one first
+  let rest=buys.slice(1).sort(()=>Math.random()-.5);
+  if(sit.id==='ingUp')rest.sort((a,b)=>a.unit-b.unit);
+  if(sit.id==='festival'||sit.id==='school')rest.sort((a,b)=>b.buy-a.buy);
+  const opts=[buys[0]].concat(rest.slice(0,2+Math.floor(Math.random()*2)));
+  choices(opts.map(o=>({label:o.label,sub:o.sub,battle:true,fn:()=>{S.buy=o.buy;S.buyMod={unit:o.unit,quality:o.quality};policy();}})));
+}
+// ---- actions: pool changes with the situation ----
+function actionPool(){
+  const sit=S.sit,tags=sit?sit.tags:[];
+  const A=[
+    {id:'normal',label:'そのまま営業',sub:'定食 '+yen(S.price)+'（税込'+yen(S.price*1.1)+'）。費用なし',cost:0,out:0,cust:0},
+    {id:'cut',label:'50円値下げ',sub:'客は戻りやすい。1食の利益は減る',cost:0,out:-5,price:-50},
+    {id:'cutBig',label:'100円値下げ＋量は少し控えめ',sub:'学生・若い客に効く。常連の反応は未知数',cost:0,out:-7,price:-100,rep:-2},
+    {id:'premium',label:'小鉢を付けて50円値上げ',sub:'小鉢の材料費がかかる。満足度は上がる',cost:60000,out:2,price:50,rep:3,regular:2},
+    {id:'regular',label:'常連を大事に',sub:'声かけ・小鉢サービス。常連が増える',cost:40000,out:-2,regular:4},
+    {id:'stamp',label:'スタンプカードを始める',sub:'10回で1食無料。再来店は増えるが将来の負担',cost:30000,out:-3,regular:3,rep:1},
+    {id:'coupon',label:'近所にクーポンを配る',sub:'新規客は増える。割引分は持ち出し',cost:40000,cust:8,out:-2,price:-30},
+    {id:'seasonal',label:'季節メニューを出す',sub:'話題になる。仕込みの手間と廃棄リスク',cost:50000,cust:6,out:-2,fatigue:1},
+    {id:'newdish',label:'新メニューを試す',sub:'当たれば評判、外れれば材料費が消える',cost:80000,cust:jit(7),out:-2,rep:2,risk:true},
+    {id:'sns',label:'SNSで発信する',sub:'バズれば行列。手間がかかり、炎上もありうる',cost:20000,cust:jit(8),fatigue:1,risk:true},
+    {id:'rival',label:'弁当屋に対抗する日替り',sub:'同じ土俵で勝負。原価は上がる',cost:50000,out:-6,unit:1.05},
+    {id:'night',label:'夜営業を試す',sub:'仕事帰りの客を狙う。パート人件費が月12万円',cost:120000,cust:15,fatigue:2},
+    {id:'early',label:'早めに閉めて休む',sub:'客は減るが、スタッフが回復する',cost:0,cust:-6,fatigue:-3,rep:1},
+    {id:'rest',label:'スタッフに休みを出す',sub:'人手は減る。辞められるよりはまし',cost:60000,cust:-3,fatigue:-3},
+    {id:'train',label:'接客を鍛える',sub:'評判はゆっくり上がる。今月の客は増えない',cost:50000,rep:4,regular:2,fatigue:1},
+    {id:'clean',label:'店内をきれいにする',sub:'居心地が良くなる。費用と休業の損',cost:80000,out:-3,rep:3,cust:-2},
+    {id:'delivery',label:'近所へ配達を試す',sub:'雨の日・忙しい客に届く。配達の手間が増える',cost:70000,cust:7,out:-2,fatigue:1},
+  ];
+  if(!S.takeout)A.push({id:'takeout',label:'持ち帰りを始める',sub:'容器・看板・レジ設定の初期費用。税1%で客を取り戻せる',cost:150000,takeout:true,out:-2});
+  else A.push({id:'takeoutPush',label:'持ち帰り弁当を推す',sub:'税1%の土俵で勝負。店内客が弁当に移るかも',cost:40000,takePush:6,out:1});
+  if(S.month===0&&S.price<=1000){
+    A.push({id:'raise1200',label:'定食を税込1,100円→1,200円に値上げ',sub:'1食の売上は増える。客は弁当に流れやすくなる',cost:0,out:0,raise1200:true});
+  }
+  // situation-tagged actions first, then a shuffle of the rest
+  const tagged=A.filter(a=>tags.includes(a.id));
+  const rest=A.filter(a=>a.id!=='normal'&&!tagged.includes(a)).sort(()=>Math.random()-.5);
+  const picked=[A[0]].concat(tagged.sort(()=>Math.random()-.5).slice(0,2),rest.slice(0,1));
+  const raise=A.find(a=>a.id==='raise1200');
+  if(raise)picked.push(raise);
+  return picked;
+}
+function estimateOutflow(act,rival){
+  const sit=S.sit||{cust:0,out:0};
+  let outflow=11+(sit.out||0)+((act&&act.out)||0)+((rival&&rival.out)||0);
+  if(S.price>1000)outflow+=(S.price-1000)/25; // 税込1,200円への値上げ分、客が流れやすくなる
+  outflow-=Math.min(5,S.regulars/120);
+  outflow-=S.interior*1.5+S.menu*1.5+S.staff*1;
+  outflow-=Math.max(0,(S.rep-50))*0.06;
+  if(S.fatigue>=4)outflow+=2;
+  return Math.max(0,outflow);
+}
+function flowFromEstimate(act,rival){
+  const sit=S.sit||{cust:0};
+  const cust=100+(sit.cust||0)+((act&&act.cust)||0)+((rival&&rival.cust)||0);
+  const out=estimateOutflow(act,rival);
+  const inShare=Math.max(.15,Math.min(.97,(cust-out)/Math.max(1,cust)));
+  // map the share onto the 10 street customers so swings are clearly visible
+  const nIn=Math.max(2,Math.min(9,Math.round((inShare-.70)/.25*5)+4));
+  setFlow(nIn,10-nIn);
+  return {nIn:nIn,inShare:inShare,out:out};
+}
+function policy(){
+  flowFromEstimate(null,null);
+  say('店主','今月の方針は？\n（'+(S.sit?S.sit.text.split('\n')[0]:'')+'）');
+  choices(actionPool().map(a=>({
+    label:a.label+(a.cost?'　'+yen(a.cost):''),
+    sub:a.sub,
+    alt:a.id!=='normal',
+    battle:a.id!=='normal',
+    disabled:S.money<a.cost,
+    fn:()=>{S.act=a;S.policy=a.id;if(a.cost){S.money-=a.cost;addFloater('-'+yen(a.cost),110,146,'#c73e2e');}if(a.takeout)S.takeout=true;if(a.raise1200){S.price=Math.round(1200/1.1);addFloater('税込1,200円！',110,146,'#c73e2e');}hud();rivalResponse(a);}
+  })));
+}
+
+// ---- konbini rival: counters whatever the player just chose ----
+const RIVAL_CAT={cut:'price',cutBig:'price',coupon:'price',rival:'price',raise1200:'price',
+  takeout:'take',takeoutPush:'take',delivery:'take',
+  regular:'loyal',stamp:'loyal',premium:'loyal',train:'loyal',clean:'loyal',
+  sns:'buzz',newdish:'buzz',seasonal:'buzz',
+  night:'time',early:'time',rest:'time',normal:'calm'};
+const RIVALS={
+ price:[
+  {id:'bentoCut',tag:'弁当値下げ',name:'弁当をさらに値下げ',line:'値下げですか。\nうちも弁当をさらに値下げします。税<span class="b">1%</span>に値下げ、強いですよ。',out:4,cust:0,take:0},
+  {id:'coupon',tag:'クーポン',name:'弁当クーポン配布',line:'安くするなら、うちはクーポンです。\nアプリで弁当50円引き。持ち帰りは税<span class="b">1%</span>。',out:3,cust:-2,take:0},
+  {id:'bigPortion',tag:'大盛り無料',name:'弁当大盛り無料',line:'価格で勝負ですね。\nうちは弁当、大盛り無料にします。',out:4,cust:-1,take:0}],
+ take:[
+  {id:'newBento',tag:'新作弁当',name:'新作弁当を発売',line:'持ち帰りを始めるんですね。\nうちは新作弁当を出します。税<span class="b">1%</span>です。',out:3,cust:0,take:-4},
+  {id:'warm',tag:'温め無料',name:'温め・味噌汁サービス',line:'持ち帰り勝負、受けて立ちます。\n温め無料に味噌汁も付けますよ。',out:2,cust:-1,take:-3},
+  {id:'preorder',tag:'予約受取',name:'アプリ予約で待ち時間なし',line:'待たせないのがうちの強み。\nアプリ予約で、来たらすぐ受け取れます。',out:3,cust:-2,take:-3}],
+ loyal:[
+  {id:'points',tag:'ポイント2倍',name:'ポイント2倍デー',line:'常連さんを大事にするんですね。\nうちはポイント2倍で対抗します。',out:3,cust:-1,take:0},
+  {id:'coffee',tag:'コーヒー無料',name:'弁当にコーヒー無料',line:'居心地で勝負ですか。\nうちは弁当にコーヒーを付けます。',out:3,cust:0,take:-2},
+  {id:'memberDay',tag:'会員デー',name:'会員デーで弁当割引',line:'ファンを増やす作戦ですね。\nうちは会員デー、弁当が安くなります。',out:4,cust:-1,take:0}],
+ buzz:[
+  {id:'snsCamp',tag:'SNS対抗',name:'SNSキャンペーン',line:'話題作りですか。\nうちもSNSで弁当キャンペーンを始めます。',out:3,cust:-3,take:0},
+  {id:'seasonBento',tag:'季節弁当',name:'季節限定弁当',line:'季節メニュー、いいですね。\nうちも季節限定弁当を出します。税<span class="b">1%</span>。',out:4,cust:-1,take:-2},
+  {id:'tasting',tag:'試食配布',name:'新作弁当の試食配布',line:'新しさで勝負ですね。\n店先で試食を配って客を呼びます。',out:3,cust:-2,take:0}],
+ time:[
+  {id:'nightCut',tag:'夜割弁当',name:'夜の弁当値引き',line:'夜の客を狙うんですね。\nうちは夜、弁当を値引きします。',out:4,cust:-2,take:0},
+  {id:'morningSet',tag:'朝セット',name:'朝の弁当セット',line:'時間の勝負ですね。\nうちは朝セットで一日の客を先に取ります。',out:3,cust:-2,take:0},
+  {id:'open24',tag:'24時間強調',name:'24時間営業を強調',line:'休むんですか。\nうちは24時間、いつでも弁当税<span class="b">1%</span>です。',out:3,cust:-1,take:0}],
+ calm:[
+  {id:'promo',tag:'弁当推し',name:'弁当コーナーを拡大',line:'そのまま営業ですか。\nうちは弁当コーナーを広げます。税<span class="b">1%</span>ですよ。',out:2,cust:0,take:0},
+  {id:'sideDish',tag:'惣菜推し',name:'惣菜を推す',line:'静かな月ですね。\nうちは惣菜を推して、夕飯の客を取ります。',out:2,cust:-1,take:0},
+  {id:'drinkSet',tag:'飲物セット',name:'弁当＋飲物セット',line:'様子見ですか。\nうちは弁当と飲物のセットを推します。',out:2,cust:0,take:-1}],
+};
+function pickRival(act){
+  const cat=RIVAL_CAT[act.id]||'calm';
+  const count=S.history[cat]||0;              // how often player used this kind of move
+  S.history[cat]=count+1;
+  const tier=Math.min(2,count);               // repeat the same trick -> stronger counter
+  let pool=RIVALS[cat].filter(m=>m.id!==S.rivalLast);
+  if(!pool.length)pool=RIVALS[cat];
+  // first counter answers the exact move; later ones rotate
+  const PREF={cut:'bentoCut',cutBig:'bentoCut',coupon:'coupon',rival:'bigPortion',raise1200:'bentoCut',
+    takeout:'newBento',takeoutPush:'warm',delivery:'preorder',
+    regular:'points',stamp:'points',premium:'coffee',train:'memberDay',clean:'coffee',
+    sns:'snsCamp',seasonal:'seasonBento',newdish:'tasting',
+    night:'nightCut',early:'open24',rest:'open24',normal:'promo'};
+  const pref=count===0?pool.find(m=>m.id===PREF[act.id]):null;
+  const base=pref||pool[Math.floor(Math.random()*pool.length)];
+  const scale=[1,1.4,1.8][tier];
+  const move={id:base.id,tag:base.tag,name:base.name,cat:cat,tier:tier,
+    out:Math.round(base.out*scale),cust:Math.round(base.cust*scale),take:Math.round(base.take*scale),
+    line:base.line};
+  if(tier===1)move.line='また同じ手ですね。\n'+move.line+'\n今度は強めに対抗します。';
+  if(tier>=2)move.line='何度も同じ手は効きませんよ。\n'+move.line+'\n本気で対抗します。';
+  S.rivalLast=base.id;
+  return move;
+}
+function rivalResponse(act){
+  const beforeIn=crowdIn;
+  S.rivalMove=pickRival(act);
+  hud();
+  const flow=flowFromEstimate(act,S.rivalMove);
+  if(flow.nIn<beforeIn)addFloater('客がコンビニへ流れる',215,158,'#1d63b8',14);
+  else if(flow.nIn>beforeIn)addFloater('客が定食屋へ戻る',215,158,'#1e7d46',14);
+  say('コンビニ店員',S.rivalMove.line+
+    '\n<span class="r">コンビニの対抗: '+S.rivalMove.name+'</span>');
+  choices([{label:'月末の結果を見る ▶',fn:runMonth}]);
+}
+
+function runMonth(){
+  const sit=S.sit||{cust:0,out:0},act=S.act||{};
+  const rival=S.rivalMove||{out:0,cust:0,take:0,name:''};
+  let cust=100+(sit.cust||0)+(act.cust||0)+(rival.cust||0);
+  let outflow=11+(sit.out||0)+(act.out||0)+(rival.out||0);
+  if(S.price>1000)outflow+=(S.price-1000)/25;
+  outflow-=Math.min(5,S.regulars/120);
+  outflow-=S.interior*1.5+S.menu*1.5+S.staff*1;
+  outflow-=Math.max(0,(S.rep-50))*0.06;
+  if(S.fatigue>=4){cust-=6;outflow+=2;}
+  outflow=Math.max(0,outflow);
+  cust-=outflow;
+  if(S.weather==='雨')cust-=6; if(S.weather==='暑い')cust-=3;
+  // risky actions can flop
+  let flop=false;
+  if(act.risk&&Math.random()<.3){flop=true;cust-=8;S.rep-=2;}
+  const SCALE=12;
+  cust=Math.max(360,Math.round(cust*SCALE));
+  const outflowCust=Math.round(outflow*SCALE);
+  let takeCust=0;
+  if(S.takeout){takeCust=Math.max(0,Math.round(outflow*0.7*SCALE)+48+((act.takePush||0)+(rival.take||0))*SCALE);}
+  const servedIn=Math.min(cust,S.buy);
+  const servedTake=Math.min(takeCust,Math.max(0,S.buy-servedIn));
+  const sold=servedIn+servedTake;
+  const waste=Math.max(0,S.buy-sold);
+  const price=S.price+(act.price||0);
+  const salesIn=servedIn*price;
+  const salesTake=servedTake*(S.price-100);
+  const unit=300*(sit.unit||1)*(S.buyMod.unit||1)*(act.unit||1)*(1-S.negotiate*0.05);
+  const buyCost=S.buy*unit;
+  const taxNow=buyCost*0.01, taxBefore=buyCost*0.08;
+  const saving=taxBefore-taxNow;
+  const container=servedTake*40;
+  const rent=180000, labor=380000+S.staff*60000, util=70000;
+  const profit=salesIn+salesTake-buyCost-taxNow-container-rent-labor-util;
+  S.money+=profit;S.totalProfit+=profit;S.lastCust=cust+takeCust;
+  S.regulars=Math.max(60,S.regulars+(act.regular||0)*12+(S.buyMod.quality>0?24:S.buyMod.quality<0?-24:-6));
+  S.rep=Math.max(0,Math.min(100,S.rep+(act.rep||0)+(S.buyMod.quality||0)));
+  S.fatigue=Math.max(0,S.fatigue+(act.fatigue||0));
+  hud();
+  const actualIn=Math.max(2,Math.min(9,Math.round(servedIn/Math.max(1,servedIn+outflowCust)*10)));
+  setFlow(actualIn,10-actualIn);
+  addFloater((profit>=0?'+':'')+yen(profit),110,140,profit>=0?'#1e7d46':'#c73e2e');
+  addFloater('店内の客 '+servedIn.toLocaleString()+'人',110,172,'#c73e2e',13);
+  addFloater('コンビニへ '+outflowCust.toLocaleString()+'人',340,172,'#1d63b8',13);
+  const lostProfit=Math.round(outflowCust*(price-unit));
+  const actLine=flop?'\n<span class="r">試みは空振りだった…</span>':
+    (act.id&&act.id!=='normal'?'\n「'+act.label+'」の手応えは、'+(profit>=0?'悪くない。':'まだ弱い。'):'');
+  say('月末', (outflow>=8?'客が弁当・コンビニへ流れた…':'客の流れは少し止まった。')+
+    (rival.name?'\nコンビニの「'+rival.name+'」も効いた。':'')+actLine+
+    '\n仕入れの税は <span class="g">'+yen(saving)+' 安くなった</span>。\nでも客が <span class="r">'+outflowCust.toLocaleString()+'人減って</span>、利益は約 <span class="r">'+yen(lostProfit)+' 減った</span>。');
+  const res=$('result');res.style.display='block';
+  res.innerHTML=
+   '<div class="row"><span>営業日数</span><span>'+cntSpan(25,'days')+'</span></div>'+
+   '<div class="row"><span>店内の客</span><span>'+cntSpan(servedIn,'people')+'</span></div>'+
+   (S.takeout?'<div class="row"><span>持ち帰り</span><span>'+cntSpan(servedTake,'people')+'（税1%）</span></div>':'')+
+   (rival.name?'<div class="row"><span>コンビニの対抗</span><span class="minus">'+rival.name+'</span></div>':'')+
+   '<div class="row"><span>売上</span><span class="plus">+'+cntSpan(salesIn+salesTake,'yen')+'</span></div>'+
+   '<div class="row"><span>仕入れ（税1%）</span><span class="minus">-'+cntSpan(buyCost+taxNow,'yen')+'</span></div>'+
+   '<div class="row"><span>　税だけ見ると</span><span class="plus">前より '+cntSpan(saving,'yen')+' 得</span></div>'+
+   (waste?'<div class="row"><span>廃棄</span><span class="minus">'+cntSpan(waste,'people')+'分</span></div>':'')+
+   '<div class="row"><span>家賃・人件費・光熱費など</span><span class="minus">-'+cntSpan(rent+labor+util+container,'yen')+'</span></div>'+
+   '<div class="row"><span>今月の利益</span><span class="'+(profit>=0?'plus':'minus')+'">'+(profit>=0?'+':'-')+cntSpan(Math.abs(profit),'yen')+'</span></div>';
+  animateResult();
+  S.month++;
+  choices([{label:S.month>=24?'2年が終わった ▶':'つぎの月へ ▶',fn:()=>{ if(S.money<0)return ending(false); if(S.month>=24)return ending(true); if(S.month%3===0)return shop(); monthStart(); }}]);
+}
+function shop(){
+  hud();
+  say('店主','3か月たった。店のお金で、できることを増やそう。\n（今の評判 '+Math.round(S.rep)+'／スタッフの疲れ '+S.fatigue+'）');
+  const items=[
+    {label:'季節メニューの仕組みを作る ¥150,000',sub:'客が戻りやすくなる（今 '+S.menu+'回）',cost:150000,fn:()=>{S.menu++;}},
+    {label:'スタッフ研修 ¥150,000',sub:'接客が良くなる。人件費は少し上がる（今 '+S.staff+'回）',cost:150000,fn:()=>{S.staff++;S.fatigue=Math.max(0,S.fatigue-1);}},
+    {label:'店内改装 ¥600,000',sub:'居心地が良くなり客が離れにくい（今 '+S.interior+'回）',cost:600000,fn:()=>{S.interior++;S.rep+=3;}},
+    {label:'SNS発信の道具と広告 ¥80,000',sub:'話題になることがある（今 '+S.sns+'回）',cost:80000,fn:()=>{S.sns++;S.rep+=2;}},
+    {label:'仕入れ先を開拓する ¥50,000',sub:'原価が5%下がる（今 '+S.negotiate+'回）',cost:50000,fn:()=>{S.negotiate++;}},
+    {label:'スタッフにボーナス ¥200,000',sub:'疲れが取れて、辞めにくくなる',cost:200000,fn:()=>{S.fatigue=0;S.rep+=2;}},
+  ];
+  const picked=items.sort(()=>Math.random()-.5).slice(0,3);
+  choices(picked.map(it=>({label:it.label,sub:it.sub,alt:true,battle:true,disabled:S.money<it.cost,fn:()=>{S.money-=it.cost;addFloater('-'+yen(it.cost),110,146,'#c73e2e');it.fn();hud();shop();}}))
+    .concat([{label:'買わずに営業へ ▶',fn:monthStart}]));
+}
+function ending(survived){
+  hud();spawnWalkers(survived?9:2,survived?1:8);
+  const grade=!survived?'閉店…':S.money>=3600000?'大繁盛！':S.money>=2400000?'店を守り切った！':'なんとか生き残った';
+  say('店主',grade+'\n2年間の利益は合計 '+(S.totalProfit>=0?'+':'')+yen(S.totalProfit)+'。\n\n分かったこと:\n・仕入れは <span class="g">1%</span> で安くなる\n・店内は <span class="r">10%</span> のまま\n・持ち帰り <span class="b">1%</span> へ客が流れる\n・コンビニは、こちらの手に対抗してくる\n・同じ手の繰り返しは効かなくなる\n・常連と持ち帰りが店を守る');
+  choices([{label:'もう一度やる ▶',fn:()=>{reset();showIntro();}}]);
+}
+showIntro();
+
+</script>
+</body></html>
